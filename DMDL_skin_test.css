@@ -239,3 +239,6 @@ div.pagefooter a:hover{color:#ff3b30 !important;}
 .dmdl-ln{color:#f6a73c !important;}
 .dmdl-fn,.dmdl-pd{color:#e6e8ec !important;}
 a.dmdl-link:hover .dmdl-ln{color:#ffd08a !important;}
+
+/* Phones: crop the banner shorter so the title stays readable */
+@media (max-width:600px){img.leaguelogo{height:150px !important;object-fit:cover !important;object-position:50% 40% !important;}}
