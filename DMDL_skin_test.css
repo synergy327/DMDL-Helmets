@@ -276,3 +276,6 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
 #tabcontent1 b > a:hover{color:#ff3b30 !important;}
 #tabcontent1 .mobile-wrap{background:rgba(13,11,13,0.84) !important;padding:0 !important;}
 #tabcontent1 .report td{padding:8px 18px 14px !important;}
+/* Rulebook: space after "A)" style sub-heading letters, and the module margin that used to live inside the message */
+#tabcontent1 .number_space{display:inline-block;width:.45em;}
+#rulebanner #custom-reports .mobile-wrap{margin:10px 0 !important;}
