@@ -233,3 +233,9 @@ div.pagebody{overflow:visible !important;}
 div.pagefooter{background:rgba(11,10,11,0.88) !important;border-top:2px solid #c8102e;padding:10px 0 14px;margin-top:24px;}
 div.pagefooter,div.pagefooter td,div.pagefooter a{color:#c9ccd1 !important;}
 div.pagefooter a:hover{color:#ff3b30 !important;}
+
+/* Player headshot colors: override the orange ring and gold names set by the Player Headshots message */
+.dmdl-hs,.dmdl-ph{border-color:#c8102e !important;}
+.dmdl-ln{color:#f6a73c !important;}
+.dmdl-fn,.dmdl-pd{color:#e6e8ec !important;}
+a.dmdl-link:hover .dmdl-ln{color:#ffd08a !important;}
