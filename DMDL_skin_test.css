@@ -160,3 +160,30 @@ table.pageheader{position:relative;z-index:2;}
 body{background-color:#0b0a0b !important;
 background-image:linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 340px,rgba(11,10,11,0.0) 520px),linear-gradient(rgba(11,10,11,0.15),rgba(11,10,11,0.15)),url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
 background-repeat:no-repeat !important;background-position:center top,center top,center 300px !important;background-size:100% 100%,100% 100%,1920px auto !important;background-attachment:scroll !important;}
+
+/* ===== Palette: red, black, silver, amber (replaces orange) ===== */
+body{color:#f2f2f2 !important;}
+a{color:#c9ccd1;} a:hover{color:#ff3b30;}
+::selection{background:#c8102e;color:#fff;}
+.homepagemodule,.report{background:#141214 !important;border:1px solid #2a282c !important;}
+.homepagemodule caption,.report caption{background:#0d0b0d !important;border-bottom:2px solid #c8102e !important;font-family:'Oswald',sans-serif !important;font-weight:700 !important;font-size:17px !important;text-transform:uppercase;letter-spacing:.08em !important;color:#ffffff !important;}
+.homepagemodule th,.report th{background:#1a181b !important;color:#8a8d93 !important;border-bottom:1px solid #2a282c !important;}
+.homepagemodule td,.report td{border-bottom:1px solid #232126 !important;color:#f2f2f2 !important;}
+.oddtablerow{background:#141214 !important;} .eventablerow{background:#1b191c !important;}
+.oddtablerow:hover,.eventablerow:hover{background:#2a1a1e !important;}
+.oddtablerow a,.oddtablerow a:link,.oddtablerow a:visited,.oddtablerow a:active,.eventablerow a,.eventablerow a:link,.eventablerow a:visited,.eventablerow a:active{color:#e6e8ec !important;}
+.oddtablerow a:hover,.eventablerow a:hover{color:#ff3b30 !important;}
+tr.myfranchise,tr.myfranchise.oddtablerow,tr.myfranchise.eventablerow{background:#3a1519 !important;}
+tr.myfranchise:hover,tr.myfranchise.oddtablerow:hover,tr.myfranchise.eventablerow:hover{background:#4a1c21 !important;}
+.playoffbracket.homepagemodule td.topteam,.playoffbracket.homepagemodule td[class*="team"]{border-bottom:2px solid #c8102e !important;}
+.playoffbracket.homepagemodule td{border-left-color:#c8102e !important;border-right-color:#c8102e !important;border-top-color:#c8102e !important;}
+.myfantasyleague_menu,.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:#141214 !important;border-color:#2a282c !important;}
+
+/* Background treatment: darker photo plus a faint red lava glow under the banner */
+body{background-image:
+linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 340px,rgba(11,10,11,0) 520px),
+radial-gradient(ellipse 900px 420px at 50% 360px,rgba(200,16,46,0.28),rgba(200,16,46,0) 70%),
+linear-gradient(rgba(11,10,11,0.50),rgba(11,10,11,0.50)),
+url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
+background-size:100% 100%,100% 100%,100% 100%,1920px auto !important;
+background-position:center top,center top,center top,center 300px !important;}
