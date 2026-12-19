@@ -261,3 +261,4 @@ img.helmet.reverse{transform:none !important;-webkit-transform:none !important;}
 #homestead-header #hh-division{color:#8a8d93 !important;}
 #homestead-header #hh-actions a{color:#e6e8ec !important;border-color:#c8102e !important;background:rgba(20,18,20,0.55) !important;}
 #homestead-header #hh-actions a:hover{background:#c8102e !important;color:#fff !important;}
+#homestead-header #hh-teamname{font-family:Oswald,sans-serif !important;text-transform:uppercase !important;letter-spacing:1.36px !important;font-weight:700 !important;font-size:22px !important;}
