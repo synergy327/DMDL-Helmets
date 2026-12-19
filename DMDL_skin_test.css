@@ -155,3 +155,8 @@ tr.myfranchise.eventablerow:hover {
 html,body{overflow-x:hidden;}
 img.leaguelogo{display:block;width:100vw !important;max-width:none !important;height:auto !important;margin-left:calc(50% - 50vw) !important;margin-top:0 !important;border:0 !important;box-shadow:none !important;}
 table.pageheader{position:relative;z-index:2;}
+
+/* Background: Clayton photo with dark fade under the banner */
+body{background-color:#0b0a0b !important;
+background-image:linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 340px,rgba(11,10,11,0.0) 520px),linear-gradient(rgba(11,10,11,0.15),rgba(11,10,11,0.15)),url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
+background-repeat:no-repeat !important;background-position:center top,center top,center 300px !important;background-size:100% 100%,100% 100%,1920px auto !important;background-attachment:scroll !important;}
