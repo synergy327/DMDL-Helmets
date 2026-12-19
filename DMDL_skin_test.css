@@ -148,3 +148,10 @@ tr.myfranchise.eventablerow:hover {
   border-color: #3a2620 !important;
   font-family: 'Oswald', sans-serif !important;
 }
+
+/* ===== 2027 redesign (test league only) ===== */
+/* Content column 1280 px, banner full width */
+#home.pagebody{width:1280px !important;max-width:calc(100% - 32px);margin-left:auto !important;margin-right:auto !important;overflow:visible !important;}
+html,body{overflow-x:hidden;}
+img.leaguelogo{display:block;width:100vw !important;max-width:none !important;height:auto !important;margin-left:calc(50% - 50vw) !important;margin-top:0 !important;border:0 !important;box-shadow:none !important;}
+table.pageheader{position:relative;z-index:2;}
