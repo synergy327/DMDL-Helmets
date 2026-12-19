@@ -279,3 +279,39 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
 /* Rulebook: space after "A)" style sub-heading letters, and the module margin that used to live inside the message */
 #tabcontent1 .number_space{display:inline-block;width:.45em;}
 #rulebanner #custom-reports .mobile-wrap{margin:10px 0 !important;}
+
+/* Live Scoring page (moved here from the Updated Scoreboard message) */
+/* Big scoreboard team icons: same size as the standings page (270x90) */
+#LS_TopTableHolder .franchiseicon {
+  padding: 0 !important;
+  width: 270px !important;
+  height: 90px !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+#ficon_away, #ficon_home {
+  height: auto !important;
+}
+/* Small preview boxes above the scoreboard: team helmets (76x56) with the team name centered underneath */
+#body_ajax_ls img.ls_og_icon {
+  width: 76px !important;
+  height: 56px !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  border: 0 !important;
+  display: block !important;
+  margin: 0 auto !important;
+}
+#body_ajax_ls .ls_og_icon_abbrev {
+  display: block !important;
+  text-align: center !important;
+  padding: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.1 !important;
+}
+/* Gap between the small projected score and the actual score */
+#body_ajax_ls .ls_other_game td.ls_projections {
+  width: auto !important;
+  padding: 0 8px 0 0 !important;
+}
