@@ -53,10 +53,11 @@
         names[t.id] = CITY[t.id] || (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0]);
         order.push(t.id);
       });
-      var held = {}, slots = {};
+      var held = {}, slots = {}, holder = {};
       [].concat(fdp.franchise || []).forEach(function (f) {
         [].concat(f.futureDraftPick || []).forEach(function (p) {
           slots[p.year + '-' + p.round] = [p.year, parseInt(p.round, 10)];
+          holder[p.originalPickFor + '|' + p.year + '-' + p.round] = f.id;
           (held[f.id + '|' + p.year + '-' + p.round] = held[f.id + '|' + p.year + '-' + p.round] || []).push(p.originalPickFor);
         });
       });
@@ -84,10 +85,11 @@
           var list = held[id + '|' + c[0] + '-' + c[1]] || [];
           var cell;
           if (!list.length) {
-            cell = '<span class="dp-gone">traded</span>';
+            var to = holder[id + '|' + c[0] + '-' + c[1]];
+            cell = '<span class="dp-gone">' + (to ? 'Traded to ' + (names[to] || to) : 'Traded away') + '</span>';
           } else {
             cell = list.map(function (orig) {
-              return orig === id ? '<span class="dp-own">own</span>' : '<span class="dp-via">via ' + (names[orig] || orig) + '</span>';
+              return orig === id ? '<span class="dp-own">Own pick</span>' : '<span class="dp-via">From ' + (names[orig] || orig) + '</span>';
             }).join('<br>');
           }
           body += '<td' + (c[0] !== py ? ' class="dp-first"' : '') + '>' + cell + '</td>';
@@ -96,7 +98,7 @@
         body += '</tr>';
       });
       mount.innerHTML = '<div class="dp-wrap"><table class="report"><caption>DRAFT PICKS</caption><thead>' + h1 + h2 + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
-        '<div class="dp-note">Amber means the pick was acquired in a trade (original owner shown). Italic means that team traded its own pick away.</div>';
+        '<div class="dp-note">Gray: the team still has its own pick. Amber: a pick the team got from another team (shown as "From" and the original owner). Italic: the team traded its own pick away (shown as "Traded to" and who has it now).</div>';
     }).catch(function () {
       mount.innerHTML = '<div class="dp-err">Could not load draft picks right now. Try refreshing the page.</div>';
     });
