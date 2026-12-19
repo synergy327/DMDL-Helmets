@@ -255,3 +255,9 @@ body{background-image:linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 330px,rgba(11,
 
 /* Helmet row: all helmets face the same direction (undo MFL's flip on the second half) */
 img.helmet.reverse{transform:none !important;-webkit-transform:none !important;}
+
+/* Homestead header: team name, division and quick links in the red, silver and white palette (was tan) */
+#homestead-header #hh-teamname{color:#f2f2f2 !important;}
+#homestead-header #hh-division{color:#8a8d93 !important;}
+#homestead-header #hh-actions a{color:#e6e8ec !important;border-color:#c8102e !important;background:rgba(20,18,20,0.55) !important;}
+#homestead-header #hh-actions a:hover{background:#c8102e !important;color:#fff !important;}
