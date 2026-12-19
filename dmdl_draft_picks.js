@@ -9,7 +9,8 @@
   var css = [
     '#dmdl-picks{margin:0 0 12px}',
     '#dmdl-picks .dp-wrap{overflow-x:auto}',
-    '#dmdl-picks table.report{width:100%;border-collapse:collapse}',
+    '#dmdl-picks table.report{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px}',
+    '#dmdl-picks th.dp-team,#dmdl-picks td.dp-team{width:150px}',
     '#dmdl-picks th,#dmdl-picks td{text-align:center;padding:6px 8px;white-space:nowrap}',
     '#dmdl-picks th.dp-team,#dmdl-picks td.dp-team{text-align:left;font-weight:600}',
     '#dmdl-picks th.dp-year{border-left:2px solid #c8102e}',
@@ -45,10 +46,11 @@
     ]).then(function (res) {
       var fdp = res[0].futureDraftPicks;
       var teams = [].concat(res[1].league.franchises.franchise);
+      var CITY = { '0001': 'Clayton', '0002': 'Minkler', '0003': 'Concord', '0004': 'West Pittsburg', '0005': 'San Francisco', '0006': 'Sacramento', '0007': 'Pleasant Hill', '0008': 'Placerville', '0009': 'Dublin', '0010': 'Stockton', '0011': 'Fresno', '0012': 'Kissimmee' };
       var names = {}, order = [];
       teams.forEach(function (t) {
         var parts = String(t.name).trim().split(/\s+/);
-        names[t.id] = parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0];
+        names[t.id] = CITY[t.id] || (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0]);
         order.push(t.id);
       });
       var held = {}, slots = {};
