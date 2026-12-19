@@ -252,3 +252,6 @@ body{background-image:linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 330px,rgba(11,
 .eventablerow{background:rgba(32,29,33,0.35) !important;}
 .myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:rgba(20,18,20,0.65) !important;}
 #hsubmenu{background:rgba(8,6,8,0.72) !important;}
+
+/* Helmet row: all helmets face the same direction (undo MFL's flip on the second half) */
+img.helmet.reverse{transform:none !important;-webkit-transform:none !important;}
