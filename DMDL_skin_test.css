@@ -187,3 +187,12 @@ linear-gradient(rgba(11,10,11,0.50),rgba(11,10,11,0.50)),
 url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
 background-size:100% 100%,100% 100%,100% 100%,1920px auto !important;
 background-position:center top,center top,center top,center 300px !important;}
+
+/* Tabs: amber underline on the active tab, red on hover */
+.myfantasyleague_tabmenu ul{border-bottom-color:#2a282c !important;}
+.myfantasyleague_tabmenu li.currenttab{background:#1f1b1e !important;position:relative;}
+.myfantasyleague_tabmenu li.currenttab::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:#f6a73c;}
+.myfantasyleague_tabmenu li.currenttab a{color:#ffffff !important;}
+.myfantasyleague_tabmenu li:not(.currenttab){position:relative;}
+.myfantasyleague_tabmenu li:not(.currenttab):hover{background:#241c20 !important;}
+.myfantasyleague_tabmenu li:not(.currenttab):hover::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:#c8102e;}
