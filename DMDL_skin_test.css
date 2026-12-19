@@ -228,3 +228,8 @@ background-repeat:no-repeat !important;}
 
 /* Full-width banner on every page */
 div.pagebody{overflow:visible !important;}
+
+/* Footer strip so small text is readable over the background photo */
+div.pagefooter{background:rgba(11,10,11,0.88) !important;border-top:2px solid #c8102e;padding:10px 0 14px;margin-top:24px;}
+div.pagefooter,div.pagefooter td,div.pagefooter a{color:#c9ccd1 !important;}
+div.pagefooter a:hover{color:#ff3b30 !important;}
