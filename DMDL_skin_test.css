@@ -267,3 +267,12 @@ img.helmet.reverse{transform:none !important;-webkit-transform:none !important;}
 img.dmdl-hs{background-color:#e6e8ec !important;}
 #overviewTeamId{border-color:#5d5f64 !important;}
 img.dmdl-ph{background-color:#e6e8ec !important;}
+
+/* DMDL Bylaws tab (collapsible rulebook): Oswald headings, easier-to-read body, dark panel so long text sits clear of the photo */
+#tabcontent1 a.tabhead{font-family:Oswald,sans-serif !important;font-weight:700 !important;font-size:15px !important;letter-spacing:1.2px !important;text-transform:uppercase !important;}
+#tabcontent1 a.subhead{font-family:Oswald,sans-serif !important;font-weight:500 !important;font-size:14px !important;letter-spacing:.4px !important;}
+#tabcontent1 .sub-content,#tabcontent1 .subtext{font-size:14px !important;line-height:1.55 !important;color:#e6e8ec !important;}
+#tabcontent1 b > a{font-family:Oswald,sans-serif !important;text-transform:uppercase !important;letter-spacing:1px !important;font-weight:500 !important;font-size:12px !important;color:#c9ccd1 !important;}
+#tabcontent1 b > a:hover{color:#ff3b30 !important;}
+#tabcontent1 .mobile-wrap{background:rgba(13,11,13,0.84) !important;padding:0 !important;}
+#tabcontent1 .report td{padding:8px 18px 14px !important;}
