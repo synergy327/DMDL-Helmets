@@ -1,7 +1,8 @@
 /* DMDL Homestead header (our own). Fills the team name and division in the Homestead tab header.
    Replaces the old inline script that waited for an MFL "apiKey" and failed in any league that did not have one.
    This version reads MFL's own export from the page you are on (same site, logged-in session), so no key is needed.
-   It only touches #hh-teamname and #hh-division. The Add/Drop, IR and Taxi Squad buttons are left as they are. */
+   It fills #hh-teamname and #hh-division, and builds the Add / Drop, IR and Taxi Squad links in #hh-actions
+   (same three links the old script built: add_drop, and options with O=18 for IR and O=98 for Taxi Squad). */
 (function () {
   if (window.__dmdlHomestead) return;
   window.__dmdlHomestead = true;
@@ -29,6 +30,23 @@
 
     if (altName) nameEl.textContent = altName;
     if (!lid) { divEl.textContent = ''; return; }
+
+    // Quick links under the team name (Add / Drop, IR, Taxi Squad). Built first so they show even if the league data fails.
+    var box = document.getElementById('hh-actions');
+    if (box && !box.querySelector('a')) {
+      if (!box.getAttribute('style')) box.setAttribute('style', 'display:flex;gap:8px;flex-wrap:wrap');
+      var root = '/' + year + '/';
+      [
+        ['Add / Drop', root + 'add_drop?L=' + lid],
+        ['IR', root + 'options?L=' + lid + '&O=18'],
+        ['Taxi Squad', root + 'options?L=' + lid + '&O=98']
+      ].forEach(function (l) {
+        var a = document.createElement('a');
+        a.textContent = l[0];
+        a.href = l[1];
+        box.appendChild(a);
+      });
+    }
 
     fetch('/' + year + '/export?L=' + lid + '&JSON=1&TYPE=league', { credentials: 'include' })
       .then(function (r) { return r.json(); })
