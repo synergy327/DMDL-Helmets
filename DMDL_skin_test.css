@@ -196,3 +196,11 @@ background-position:center top,center top,center top,center 300px !important;}
 .myfantasyleague_tabmenu li:not(.currenttab){position:relative;}
 .myfantasyleague_tabmenu li:not(.currenttab):hover{background:#241c20 !important;}
 .myfantasyleague_tabmenu li:not(.currenttab):hover::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:#c8102e;}
+
+/* Icon nav row (HOME, ROSTERS, DRAFT...): dark bar, red rail, amber hover underline */
+#hsubmenu{background:#0d0b0d !important;border:1px solid #2a282c !important;border-bottom:3px solid #c8102e !important;border-radius:4px 4px 0 0;}
+#hsubmenu ul#hsubmenuitems li{border-color:#2a282c !important;position:relative;}
+#hsubmenu ul#hsubmenuitems li a{color:#c9ccd1 !important;font-weight:600;letter-spacing:.06em;transition:color .15s,background .15s;}
+#hsubmenu ul#hsubmenuitems li:hover{background:#1c1114 !important;}
+#hsubmenu ul#hsubmenuitems li:hover a{color:#ffffff !important;}
+#hsubmenu ul#hsubmenuitems li:hover::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:#f6a73c;}
