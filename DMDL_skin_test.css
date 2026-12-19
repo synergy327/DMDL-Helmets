@@ -214,3 +214,14 @@ background-position:center top,center top,center top,center 300px !important;}
 tr.myfranchise,tr.myfranchise.oddtablerow,tr.myfranchise.eventablerow{background:rgba(90,20,28,0.70) !important;}
 .myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:rgba(20,18,20,0.82) !important;}
 #hsubmenu{background:rgba(8,6,8,0.85) !important;}
+
+/* Background tune: lighter overlay (35 percent) and a bottom fade so the photo does not end in a hard edge */
+body{background-image:
+linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 340px,rgba(11,10,11,0) 520px),
+linear-gradient(to bottom,rgba(11,10,11,0),#0b0a0b),
+radial-gradient(ellipse 900px 420px at 50% 360px,rgba(200,16,46,0.28),rgba(200,16,46,0) 70%),
+linear-gradient(rgba(11,10,11,0.35),rgba(11,10,11,0.35)),
+url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
+background-size:100% 100%,100% 300px,100% 100%,100% 100%,1920px auto !important;
+background-position:center top,center 1090px,center top,center top,center 300px !important;
+background-repeat:no-repeat !important;}
