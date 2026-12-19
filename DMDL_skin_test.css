@@ -242,3 +242,13 @@ a.dmdl-link:hover .dmdl-ln{color:#ffd08a !important;}
 
 /* Phones: crop the banner shorter so the title stays readable */
 @media (max-width:600px){img.leaguelogo{height:150px !important;object-fit:cover !important;object-position:50% 40% !important;}}
+
+/* Show the whole background photo: fixed, full-bleed, lighter overlay; more see-through panels */
+body{background-image:linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 330px,rgba(11,10,11,0) 470px),linear-gradient(rgba(11,10,11,0.22),rgba(11,10,11,0.22)),url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;background-repeat:no-repeat !important;background-position:center top,center top,center bottom !important;background-size:100% 100%,100% 100%,cover !important;background-attachment:scroll,fixed,fixed !important;}
+.homepagemodule,.report{background:rgba(20,18,20,0.55) !important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+.homepagemodule caption,.report caption{background:rgba(8,6,8,0.65) !important;}
+.homepagemodule th,.report th{background:rgba(26,24,27,0.60) !important;}
+.oddtablerow{background:rgba(20,18,20,0.35) !important;}
+.eventablerow{background:rgba(32,29,33,0.35) !important;}
+.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:rgba(20,18,20,0.65) !important;}
+#hsubmenu{background:rgba(8,6,8,0.72) !important;}
