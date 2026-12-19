@@ -225,3 +225,6 @@ url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !impor
 background-size:100% 100%,100% 300px,100% 100%,100% 100%,1920px auto !important;
 background-position:center top,center 1090px,center top,center top,center 300px !important;
 background-repeat:no-repeat !important;}
+
+/* Full-width banner on every page */
+div.pagebody{overflow:visible !important;}
