@@ -18,9 +18,22 @@
     '#dmdl-picks .dp-own{color:#8a8d93}',
     '#dmdl-picks .dp-via{color:#f6a73c;font-weight:600}',
     '#dmdl-picks .dp-gone{color:#5d5f64;font-style:italic}',
+    '#dmdl-picks .dp-chain{display:block;font-size:11px;font-weight:400;font-style:normal;color:#8a8d93;white-space:normal;line-height:1.25;margin-top:2px}',
+    '#dmdl-picks .dp-item{margin:1px 0}',
     '#dmdl-picks .dp-note{padding:8px 10px;font-size:12px;color:#8a8d93}',
     '#dmdl-picks .dp-err{padding:12px;color:#c9ccd1}'
   ].join('\n');
+
+  // Trades for one season (best effort: any failure just means no trade chains are drawn).
+  function tradesFor(yr) {
+    var m = location.pathname.match(/\/(\d{3,6})\/?$/) || location.search.match(/[?&]L=(\d+)/);
+    var id = (typeof league_id !== 'undefined' && league_id) || (m && m[1]);
+    if (!id) return Promise.resolve([]);
+    return fetch('/' + yr + '/export?L=' + id + '&JSON=1&TYPE=transactions&TRANS_TYPE=TRADE', { credentials: 'include' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return [].concat((j.transactions && j.transactions.transaction) || []); })
+      .catch(function () { return []; });
+  }
 
   function start() {
     var mount = document.getElementById('dmdl-picks');
@@ -42,7 +55,9 @@
 
     Promise.all([
       fetch(base + 'futureDraftPicks', { credentials: 'include' }).then(function (r) { return r.json(); }),
-      fetch(base + 'league', { credentials: 'include' }).then(function (r) { return r.json(); })
+      fetch(base + 'league', { credentials: 'include' }).then(function (r) { return r.json(); }),
+      tradesFor(year),
+      tradesFor(String(parseInt(year, 10) - 1))
     ]).then(function (res) {
       var fdp = res[0].futureDraftPicks;
       var teams = [].concat(res[1].league.franchises.franchise);
@@ -61,6 +76,35 @@
           (held[f.id + '|' + p.year + '-' + p.round] = held[f.id + '|' + p.year + '-' + p.round] || []).push(p.originalPickFor);
         });
       });
+      // Trade chains: every trade that moved a pick, oldest first. A chain is used only if it is unbroken
+      // and ends at the team that holds the pick now (otherwise the data is incomplete, so we show nothing).
+      var hops = {};
+      res[2].concat(res[3]).forEach(function (t) {
+        var a = t.franchise, b = t.franchise2, ts = Number(t.timestamp) || 0;
+        [[t.franchise1_gave_up, a, b], [t.franchise2_gave_up, b, a]].forEach(function (side) {
+          String(side[0] || '').split(',').forEach(function (tok) {
+            var m = tok.trim().match(/^FP_(\d+)_(\d{4})_(\d+)$/);
+            if (!m) return;
+            var key = m[1] + '|' + m[2] + '-' + parseInt(m[3], 10);
+            (hops[key] = hops[key] || []).push({ ts: ts, from: side[1], to: side[2] });
+          });
+        });
+      });
+      var chain = {};
+      Object.keys(hops).forEach(function (key) {
+        var list = hops[key].sort(function (x, y) { return x.ts - y.ts; });
+        var path = [key.split('|')[0]];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].from !== path[path.length - 1]) { path = null; break; }
+          path.push(list[i].to);
+        }
+        if (path && path.length > 2 && path[path.length - 1] === holder[key]) chain[key] = path;
+      });
+      function chainHtml(orig, c) {
+        var p = chain[orig + '|' + c[0] + '-' + c[1]];
+        return p ? '<span class="dp-chain">' + p.map(function (x) { return names[x] || x; }).join(' \u2192 ') + '</span>' : '';
+      }
+
       var cols = Object.keys(slots).map(function (k) { return slots[k]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
       if (!cols.length) { mount.innerHTML = '<div class="dp-err">No future draft picks found.</div>'; return; }
 
@@ -86,11 +130,11 @@
           var cell;
           if (!list.length) {
             var to = holder[id + '|' + c[0] + '-' + c[1]];
-            cell = '<span class="dp-gone">' + (to ? 'Traded to ' + (names[to] || to) : 'Traded away') + '</span>';
+            cell = '<div class="dp-item"><span class="dp-gone">' + (to ? 'Traded to ' + (names[to] || to) : 'Traded away') + '</span>' + chainHtml(id, c) + '</div>';
           } else {
             cell = list.map(function (orig) {
-              return orig === id ? '<span class="dp-own">Own pick</span>' : '<span class="dp-via">From ' + (names[orig] || orig) + '</span>';
-            }).join('<br>');
+              return '<div class="dp-item">' + (orig === id ? '<span class="dp-own">Own pick</span>' : '<span class="dp-via">From ' + (names[orig] || orig) + '</span>') + chainHtml(orig, c) + '</div>';
+            }).join('');
           }
           body += '<td' + (c[0] !== py ? ' class="dp-first"' : '') + '>' + cell + '</td>';
           py = c[0];
@@ -98,7 +142,7 @@
         body += '</tr>';
       });
       mount.innerHTML = '<div class="dp-wrap"><table class="report"><caption>DRAFT PICKS</caption><thead>' + h1 + h2 + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
-        '<div class="dp-note">Gray: the team still has its own pick. Amber: a pick the team got from another team (shown as "From" and the original owner). Italic: the team traded its own pick away (shown as "Traded to" and who has it now).</div>';
+        '<div class="dp-note">Gray: the team still has its own pick. Amber: a pick the team got from another team (shown as "From" and the original owner). Italic: the team traded its own pick away (shown as "Traded to" and who has it now). A small line under a pick that changed hands more than once shows its path, oldest trade first.</div>';
     }).catch(function () {
       mount.innerHTML = '<div class="dp-err">Could not load draft picks right now. Try refreshing the page.</div>';
     });
