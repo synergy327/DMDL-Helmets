@@ -315,3 +315,21 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
   width: auto !important;
   padding: 0 8px 0 0 !important;
 }
+
+/* Rosters page: left column of team icons that switch the roster (moved here from the Rosters message; was blue #263e68 with a red hover) */
+#roster_column_left a{
+  background:#1b191c;
+  color:#f2f2f2;
+  display:block;
+  line-height:20px;
+  border-radius:5px;
+  white-space:nowrap;
+  padding:0 3px;
+  margin:0 0 3px 0;
+  text-decoration:none;
+  text-align:center;
+}
+#roster_column_left a:hover{
+  background:#c8102e;
+  color:#fff;
+}
