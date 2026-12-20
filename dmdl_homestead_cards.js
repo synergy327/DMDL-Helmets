@@ -234,9 +234,12 @@
     return el;
   }
 
-  function actionsCard() {
+  function actionsCard(me) {
     var items = [['Submit Lineup', 'Submit Lineup'], ['Add / Drop', 'Add/Drops'], ['Trades', 'Trades'], ['Live Scoring', 'Live Scoring'], ['Rosters', 'Rosters'], ['Draft', 'Draft'], ['Taxi Squad', 'Taxi Squad'], ['IR', 'Injured Reserve']], h = '<div class="qa">';
     items.forEach(function (it) { var href = navLink(it[1]); if (href) h += '<a href="' + href + '">' + esc(it[0]) + '</a>'; });
+    var ob = '/' + year + '/options?L=' + lid + '&O=';
+    h += '<a href="' + ob + '133">Trade Bait</a>';
+    if (me && me.id) h += '<a href="' + ob + '202&FID=' + esc(me.id) + '">Trophy Case</a>';
     h += '</div>';
     return card('Quick actions', h);
   }
@@ -397,7 +400,7 @@
   var CARDS = [
     function (ctx) { return weekCard(ctx.me); },
     function (ctx) { return matchupCard(ctx.me, ctx.names); },
-    function () { return actionsCard(); },
+    function (ctx) { return actionsCard(ctx.me); },
     function (ctx) { return rosterCard(ctx.me); },
     function (ctx) { return sideCol(ctx.me); }
   ];
