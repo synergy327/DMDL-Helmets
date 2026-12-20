@@ -63,7 +63,7 @@
     '#dmdl-hs .bar i.up{background:' + P.ok + '}',
     '#dmdl-hs .bar i.dn{background:#ff6a5a}',
     '#dmdl-hs .bar u{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:' + P.silver + ';text-decoration:none}',
-    '@media(max-width:800px){#dmdl-hs{grid-template-columns:minmax(0,1fr)}#dmdl-hs .c.roster{grid-column:auto}#dmdl-hs .hs-s{display:none}}'
+    '@media(max-width:800px){#dmdl-hs{grid-template-columns:minmax(0,1fr)}#dmdl-hs .side{display:contents}#dmdl-hs .c.alc{order:1}#dmdl-hs .c.roster{order:2}#dmdl-hs .side .c:not(.alc){order:3}#dmdl-hs .c.roster{grid-column:auto}#dmdl-hs .hs-s{display:none}}'
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'dmdl-hs-css';
@@ -320,7 +320,7 @@
   function nm2(n) { var m = String(n).split(', '); return m.length === 2 ? m[1] + ' ' + m[0] : n; }
 
   function alertsCard(me) {
-    var el = card('Roster alerts', '<div class="sm">Checking your roster</div>');
+    var el = card('Roster alerts', '<div class="sm">Checking your roster</div>'); el.classList.add('alc');
     var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
     Promise.all([api(base + 'rosters&FRANCHISE=' + me.id, 'rosters&FRANCHISE=' + me.id), api(base + 'players&DETAILS=1', 'players&DETAILS=1'), getLineup(me)]).then(function (res) {
       var rp = [].concat((res[0].rosters && res[0].rosters.franchise && res[0].rosters.franchise.player) || []), pm = {}, lu = res[2];

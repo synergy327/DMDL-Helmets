@@ -152,7 +152,9 @@
     [].forEach.call(card.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { cur = b.getAttribute('data-p'); draw(); }; });
   }
 
-  Promise.all([get('freeAgents'), get('projectedScores'), get('players&DETAILS=1'), get('playerScores&W=YTD')]).then(function (res) {
+  get('liveScoring').then(function (l) { return (l.liveScoring || {}).week; }).catch(function () { return 0; }).then(function (wk) {
+    return Promise.all([get('freeAgents'), get(wk ? 'projectedScores&W=' + wk : 'projectedScores'), get('players&DETAILS=1'), get('playerScores&W=YTD')]);
+  }).then(function (res) {
     var fa = {}, locked = 0, total = 0, list = [].concat((res[0].freeAgents && res[0].freeAgents.leagueUnit && res[0].freeAgents.leagueUnit.player) || []);
     list.forEach(function (p) { total++; if (p.status === 'locked') locked++; });
     var allLocked = total > 0 && locked === total;
