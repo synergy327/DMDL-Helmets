@@ -10,8 +10,10 @@
     '#dmdl-picks{margin:0 0 12px}',
     '#dmdl-picks .dp-wrap{overflow-x:auto}',
     '#dmdl-picks table.report{width:100%;border-collapse:collapse;table-layout:fixed;min-width:760px}',
-    '#dmdl-picks th.dp-team,#dmdl-picks td.dp-team{width:150px}',
-    '#dmdl-picks th,#dmdl-picks td{text-align:center;padding:6px 8px;white-space:nowrap}',
+    '#dmdl-picks th.dp-team,#dmdl-picks td.dp-team{width:210px}',
+    '#dmdl-picks th,#dmdl-picks td{text-align:center;padding:6px 6px}',
+    '#dmdl-picks th{white-space:nowrap}',
+    '#dmdl-picks .dp-tip{cursor:help}',
     '#dmdl-picks th.dp-team,#dmdl-picks td.dp-team{text-align:left;font-weight:600}',
     '#dmdl-picks th.dp-year{border-left:2px solid #c8102e}',
     '#dmdl-picks td.dp-first{border-left:2px solid #c8102e}',
@@ -58,6 +60,8 @@
       fetch(base + 'league', { credentials: 'include' }).then(function (r) { return r.json(); }),
       tradesFor(year),
       tradesFor(String(parseInt(year, 10) - 1)),
+      tradesFor(String(parseInt(year, 10) - 2)),
+      tradesFor(String(parseInt(year, 10) - 3)),
       // Team order: the league's Custom Franchise Order, as the Rosters page lists it. Falls back to the export order if that page can't be read.
       fetch('/' + year + '/options?L=' + lid + '&O=07', { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (h) {
         var seen = {}, ids = [];
@@ -67,14 +71,13 @@
     ]).then(function (res) {
       var fdp = res[0].futureDraftPicks;
       var teams = [].concat(res[1].league.franchises.franchise);
-      var CITY = { '0001': 'Clayton', '0002': 'Minkler', '0003': 'Concord', '0004': 'West Pittsburg', '0005': 'San Francisco', '0006': 'Sacramento', '0007': 'Pleasant Hill', '0008': 'Placerville', '0009': 'Dublin', '0010': 'Stockton', '0011': 'Fresno', '0012': 'Kissimmee' };
+      // Full team name straight from MFL, so a renamed team or a new owner shows up on its own.
       var names = {}, order = [];
       teams.forEach(function (t) {
-        var parts = String(t.name).trim().split(/\s+/);
-        names[t.id] = CITY[t.id] || (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0]);
+        names[t.id] = String(t.name).trim() || t.id;
         order.push(t.id);
       });
-      var custom = (res[4] || []).filter(function (id) { return names[id]; });
+      var custom = (res[6] || []).filter(function (id) { return names[id]; });
       if (custom.length === order.length) { order = custom; }
       var held = {}, slots = {}, holder = {};
       [].concat(fdp.franchise || []).forEach(function (f) {
@@ -87,7 +90,7 @@
       // Trade chains: every trade that moved a pick, oldest first. A chain is used only if it is unbroken
       // and ends at the team that holds the pick now (otherwise the data is incomplete, so we show nothing).
       var hops = {};
-      res[2].concat(res[3]).forEach(function (t) {
+      res[2].concat(res[3], res[4], res[5]).forEach(function (t) {
         var a = t.franchise, b = t.franchise2, ts = Number(t.timestamp) || 0;
         [[t.franchise1_gave_up, a, b], [t.franchise2_gave_up, b, a]].forEach(function (side) {
           String(side[0] || '').split(',').forEach(function (tok) {
@@ -106,11 +109,22 @@
           if (list[i].from !== path[path.length - 1]) { path = null; break; }
           path.push(list[i].to);
         }
-        if (path && path.length > 2 && path[path.length - 1] === holder[key]) chain[key] = path;
+        if (path && path.length > 1 && path[path.length - 1] === holder[key]) chain[key] = { path: path, when: list.map(function (x) { return x.ts; }) };
       });
+      function esc(x) { return String(x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function when(ts) { return ts ? new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
+      // Small visible line (picks that changed hands more than once) and a hover tip (any traded pick) with every owner and trade date.
+      function chainOf(orig, c) { return chain[orig + '|' + c[0] + '-' + c[1]]; }
       function chainHtml(orig, c) {
-        var p = chain[orig + '|' + c[0] + '-' + c[1]];
-        return p ? '<span class="dp-chain">' + p.map(function (x) { return names[x] || x; }).join(' \u2192 ') + '</span>' : '';
+        var k = chainOf(orig, c);
+        return k && k.path.length > 2 ? '<span class="dp-chain">' + k.path.map(function (x) { return esc(names[x] || x); }).join(' \u2192 ') + '</span>' : '';
+      }
+      function tipAttr(orig, c) {
+        var k = chainOf(orig, c);
+        if (!k) return '';
+        var lines = ['Pick history (oldest first)', 'Original owner: ' + (names[k.path[0]] || k.path[0])];
+        for (var i = 1; i < k.path.length; i++) { lines.push(when(k.when[i - 1]) + ': to ' + (names[k.path[i]] || k.path[i])); }
+        return ' class="dp-item dp-tip" title="' + esc(lines.join('\n')) + '"';
       }
 
       var cols = Object.keys(slots).map(function (k) { return slots[k]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
@@ -131,17 +145,17 @@
       cols.forEach(function (c) { h2 += '<th' + (c[0] !== prevYear ? ' class="dp-year"' : '') + '>Rd ' + c[1] + '</th>'; prevYear = c[0]; });
       var body = '';
       order.forEach(function (id, i) {
-        body += '<tr class="' + (i % 2 ? 'eventablerow' : 'oddtablerow') + (id === mine ? ' myfranchise' : '') + '"><td class="dp-team">' + names[id] + '</td>';
+        body += '<tr class="' + (i % 2 ? 'eventablerow' : 'oddtablerow') + (id === mine ? ' myfranchise' : '') + '"><td class="dp-team">' + esc(names[id]) + '</td>';
         var py = null;
         cols.forEach(function (c) {
           var list = held[id + '|' + c[0] + '-' + c[1]] || [];
           var cell;
           if (!list.length) {
             var to = holder[id + '|' + c[0] + '-' + c[1]];
-            cell = '<div class="dp-item"><span class="dp-gone">' + (to ? 'Traded to ' + (names[to] || to) : 'Traded away') + '</span>' + chainHtml(id, c) + '</div>';
+            cell = '<div' + (tipAttr(id, c) || ' class="dp-item"') + '><span class="dp-gone">' + esc(to ? 'Traded to ' + (names[to] || to) : 'Traded away') + '</span>' + chainHtml(id, c) + '</div>';
           } else {
             cell = list.map(function (orig) {
-              return '<div class="dp-item">' + (orig === id ? '<span class="dp-own">Own pick</span>' : '<span class="dp-via">From ' + (names[orig] || orig) + '</span>') + chainHtml(orig, c) + '</div>';
+              return '<div' + (tipAttr(orig, c) || ' class="dp-item"') + '>' + (orig === id ? '<span class="dp-own">Own pick</span>' : '<span class="dp-via">From ' + esc(names[orig] || orig) + '</span>') + chainHtml(orig, c) + '</div>';
             }).join('');
           }
           body += '<td' + (c[0] !== py ? ' class="dp-first"' : '') + '>' + cell + '</td>';
@@ -150,7 +164,7 @@
         body += '</tr>';
       });
       mount.innerHTML = '<div class="dp-wrap"><table class="report"><caption>DRAFT PICKS</caption><thead>' + h1 + h2 + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
-        '<div class="dp-note">Gray: the team still has its own pick. Amber: a pick the team got from another team (shown as "From" and the original owner). Italic: the team traded its own pick away (shown as "Traded to" and who has it now). A small line under a pick that changed hands more than once shows its path, oldest trade first.</div>';
+        '<div class="dp-note">Gray: the team still has its own pick. Amber: a pick the team got from another team (shown as "From" and the original owner). Italic: the team traded its own pick away (shown as "Traded to" and who has it now). A small line under a pick that changed hands more than once shows its path, oldest trade first. Hover over any traded pick to see every owner and the trade dates.</div>';
     }).catch(function () {
       mount.innerHTML = '<div class="dp-err">Could not load draft picks right now. Try refreshing the page.</div>';
     });
