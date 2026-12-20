@@ -1,8 +1,10 @@
-/* DMDL Live Scoring add-ons, stage 1 (our own file, hosted on GitHub Pages).
+/* DMDL Live Scoring add-ons, stage 1 and 2 (our own file, hosted on GitHub Pages).
    Runs on the Live Scoring page only. It adds to MFL's own scoreboard instead of replacing it:
    - the leading score gets a bright number and a small amber marker, the trailing score is dimmed
      (matchup chips at the top)
    - player headshots in the lineup tables (MFL's own photo path, silhouette if none)
+   - the signed-in owner's matchup moves to the front of the chip row and opens by itself once
+   - quieter stat lines under each player, and the empty "- stats -" placeholder is hidden
    The scoreboard redraws itself during live games, so this re-checks after any change.
    Styling that does not need script (cards, colors) lives in the skin, not here.
    Safe to load twice: it only runs once. If a page piece is missing it skips it quietly. */
@@ -15,7 +17,9 @@
     '#body_ajax_ls .dm-lead::before{content:"\\25C0";color:#f6a73c;font-size:9px;margin-right:5px;vertical-align:middle}',
     '#body_ajax_ls .dm-trail{color:#8a8d93 !important}',
     '#body_ajax_ls .dm-hs{box-sizing:border-box;float:left;width:38px;height:38px;border-radius:50%;border:2px solid #c8102e;margin:2px 9px 0 0;object-fit:cover;object-position:50% 12%;background:#f3e6d8}',
-    '#body_ajax_ls #roster_home .dm-hs{border-color:#8a8d93}'
+    '#body_ajax_ls #roster_home .dm-hs{border-color:#8a8d93}',
+    '#body_ajax_ls div.ls_player_stats{font-size:11px !important;line-height:1.25 !important;color:#8a8d93 !important;letter-spacing:.2px}',
+    '#body_ajax_ls div.ls_player_stats.dm-nostats{display:none !important}'
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'dmdl-livescoring-css';
@@ -67,8 +71,40 @@
     }
   }
 
+  // Stat lines: hide the empty placeholder MFL shows before a player has stats.
+  function statlines() {
+    var list = document.querySelectorAll('div.ls_player_stats');
+    for (var i = 0; i < list.length; i++) {
+      var empty = /^\s*-\s*stats\s*-\s*$/i.test(list[i].textContent || '');
+      list[i].classList.toggle('dm-nostats', empty);
+    }
+  }
+
+  // The signed-in owner's matchup goes first, and opens once if nothing is open yet.
+  // Skips quietly for a commissioner who is not acting as an owner (franchise id 0000).
+  var opened = false;
+  function mine() {
+    var fid = window.franchise_id;
+    if (!fid || !/^\d{4}$/.test(fid) || fid === '0000') return;
+    var list = document.querySelectorAll('div.ls_other_game'), mineChip = null, first = null;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (!/^og_\d+$/.test(c.id)) continue;
+      if (!first) first = c;
+      if (!mineChip && c.querySelector('#ls_pace_box_' + fid + ', .ls_pace_box_' + fid)) mineChip = c;
+    }
+    if (!mineChip || !first) return;
+    if (mineChip !== first && mineChip.parentNode === first.parentNode) first.parentNode.insertBefore(mineChip, first);
+    if (!opened && !document.querySelector('#roster_away tr.ls_starters')) {
+      opened = true;
+      mineChip.click();
+    }
+  }
+
   function run() {
     try { chips(); } catch (e) {}
+    try { statlines(); } catch (e) {}
+    try { mine(); } catch (e) {}
     try { photos(); } catch (e) {}
   }
 
