@@ -1,0 +1,189 @@
+/* DMDL Submit Lineup, phase 1 (test league). Loaded by dmdl_headshots.js on the Submit Lineup page only.
+   It only decorates MFL's own lineup form. Nothing is submitted by this script, and MFL still does all the saving and checking.
+   Adds: live status bar (starter counts by position read from the page's own "Select 2-3 RB" labels, so it never invents a rule),
+   team and opponent logos, lock chips (starred players) and kickoff countdowns (inside 24 hours), amber highlight on picked rows,
+   themed checkboxes and a Submit shortcut in the sticky bar. To turn it all off: set ENABLED to false.
+   Logos are our own copies on GitHub Pages (dmdl_nfl_<mfl code>.png). Times on the page are Pacific. */
+(function () {
+  var ENABLED = true;
+  if (!ENABLED || window.__dmdlLineup) return;
+  var tbl = null;
+  [].forEach.call(document.querySelectorAll('table.report'), function (t) {
+    if (!tbl && t.querySelector('input[type=checkbox]') && /Select\s+\d/i.test(t.textContent)) tbl = t;
+  });
+  if (!tbl) return;
+  window.__dmdlLineup = true;
+
+  var P = { red: '#c8102e', amber: '#f6a73c', amberHi: '#ffd08a', white: '#e6e8ec', silver: '#c9ccd1', chip: '#e6e8ec', ok: '#5fe39a', okBg: '#0f2a1a', okLine: '#1f6b43', panel: '#141214', line: '#2a262b' };
+  var LOGO_URL = 'https://synergy327.github.io/DMDL-Helmets/dmdl_nfl_{code}.png';
+  var LOGO_CODES = ' ari atl bal buf car chi cin cle dal den det gbp hou ind jac kcc lac lar lvr mia min nep nos nyg nyj phi pit sea sfo tbb ten was ';
+
+  var css = [
+    '#body_lineup input[type=checkbox]{accent-color:' + P.red + ';width:18px;height:18px;vertical-align:middle;cursor:pointer}',
+    '#body_lineup input[type=checkbox]:disabled{cursor:not-allowed;opacity:.6}',
+    '#body_lineup input[type=submit]{background:' + P.red + '!important;color:#fff!important;border:1px solid ' + P.red + '!important;border-radius:8px!important;padding:10px 22px!important;font-family:Oswald,sans-serif!important;font-size:15px!important;font-weight:600!important;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}',
+    '#body_lineup input[type=submit]:hover{background:#e0143a!important}',
+    'tr.dmdl-on>td,tr.dmdl-on>th{background:rgba(246,166,60,.10)!important}',
+    'tr.dmdl-on>td:first-of-type{box-shadow:inset 3px 0 0 ' + P.amber + '}',
+    'tr.dmdl-locked>td{opacity:.78}',
+    '.dmdl-lu-tl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:' + P.chip + ';vertical-align:middle;margin:0 6px 0 2px}',
+    '.dmdl-lu-tl img{width:16px;height:16px;display:block}',
+    '.dmdl-lu-op{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}',
+    '.dmdl-lu-ch{display:inline-flex;align-items:center;gap:4px;font-family:Oswald,sans-serif;font-size:11px;font-weight:600;letter-spacing:.06em;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle;white-space:nowrap}',
+    '.dmdl-lu-ch.soon{color:' + P.amber + ';background:#2a1d08}',
+    '.dmdl-lu-ch.lock{color:' + P.silver + ';background:#26222a}',
+    '#dmdl-lu-bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:' + P.panel + ';border:1px solid ' + P.line + ';border-bottom:2px solid ' + P.red + ';border-radius:8px;padding:10px 14px;margin:0 0 10px;font-family:Oswald,sans-serif;color:' + P.white + '}',
+    '#dmdl-lu-bar .pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600;letter-spacing:.05em;border:1px solid ' + P.okLine + ';background:' + P.okBg + ';color:' + P.ok + '}',
+    '#dmdl-lu-bar .pill.bad{border-color:' + P.amber + ';background:#2a1d08;color:' + P.amber + '}',
+    '#dmdl-lu-bar .cnt{display:inline-flex;gap:6px;flex-wrap:wrap}',
+    '#dmdl-lu-bar .cnt span{background:#1b191c;border:1px solid #2f2a30;border-radius:6px;padding:3px 9px;font-size:12px;color:' + P.silver + '}',
+    '#dmdl-lu-bar .cnt b{color:' + P.amber + ';font-weight:600}',
+    '#dmdl-lu-bar .cnt span.bad{border-color:' + P.amber + '}',
+    '#dmdl-lu-bar .cnt span.bad b{color:#ff8a7a}',
+    '#dmdl-lu-bar .nl{margin-left:auto;text-align:right;font-size:11px;color:#a9adb5;letter-spacing:.06em;text-transform:uppercase;line-height:1.2}',
+    '#dmdl-lu-bar .nl b{display:block;font-size:16px;color:' + P.amber + ';font-weight:600}',
+    '#dmdl-lu-bar button{border:1px solid ' + P.red + ';background:' + P.red + ';color:#fff;border-radius:8px;padding:9px 18px;font-family:Oswald,sans-serif;font-size:14px;font-weight:600;letter-spacing:.06em;cursor:pointer;text-transform:uppercase}'
+  ].join('\n');
+  var st = document.createElement('style');
+  st.id = 'dmdl-lineup-css';
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  // ---- read the page ----
+  var header = null, total = 0, groups = [], cur = null;
+  [].forEach.call(tbl.rows, function (tr) {
+    var th = tr.querySelector('th');
+    var cb = tr.querySelector('input[type=checkbox]');
+    var t = th ? th.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (th && !header && /Player/i.test(tr.textContent) && /Proj/i.test(tr.textContent)) header = tr;
+    var mt = t.match(/Select A Total Of (\d+) Starters/i);
+    if (mt) total = parseInt(mt[1], 10);
+    var mg = t.match(/^Select\s+(\d+)(?:-(\d+))?\s+([A-Z]{1,3}):/);
+    if (mg) { cur = { min: +mg[1], max: mg[2] ? +mg[2] : +mg[1], pos: mg[3], rows: [] }; groups.push(cur); }
+    else if (th && /Tie-Breaker/i.test(t)) cur = null;
+    if (cb && cur) cur.rows.push({ tr: tr, cb: cb });
+  });
+  if (!groups.length) return;
+  var projIdx = -1;
+  if (header) [].forEach.call(header.cells, function (c, i) { if (/^Proj/i.test(c.textContent.trim())) projIdx = i; });
+
+  // ---- decorate rows ----
+  var DAYS = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  function nowPT() { return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })); }
+  function kickoff(txt) {
+    var m = txt.match(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+(\d{1,2}):(\d{2})\s*([ap])\.m\./i);
+    if (!m) return null;
+    var n = nowPT(), d = new Date(n.getTime());
+    var h = (+m[2]) % 12 + (/p/i.test(m[4]) ? 12 : 0);
+    d.setHours(h, +m[3], 0, 0);
+    d.setDate(d.getDate() + ((DAYS[m[1]] - n.getDay() + 7) % 7));
+    if (d < n) d.setDate(d.getDate() + 7);
+    return { at: d, label: m[1] + ' ' + m[2] + ':' + m[3] + ' ' + m[4].toUpperCase() + 'M', ms: d - n };
+  }
+  function fmt(ms) {
+    var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60);
+    return h > 0 ? h + 'h ' + ('0' + (m % 60)).slice(-2) + 'm' : m + 'm';
+  }
+  function logo(code) {
+    code = (code || '').toLowerCase();
+    if (LOGO_CODES.indexOf(' ' + code + ' ') < 0) return null;
+    var s = document.createElement('span');
+    s.className = 'dmdl-lu-tl';
+    var i = new Image();
+    i.alt = '';
+    i.onerror = function () { s.style.display = 'none'; };
+    i.src = LOGO_URL.replace('{code}', code);
+    s.appendChild(i);
+    return s;
+  }
+  var kicks = [];
+  groups.forEach(function (g) {
+    g.rows.forEach(function (r) {
+      var tds = r.tr.querySelectorAll('td');
+      var pa = r.tr.querySelector('a[class*="position_"]');
+      var locked = !!(tds[0] && /\*/.test(tds[0].textContent));
+      r.locked = locked;
+      if (locked) r.tr.classList.add('dmdl-locked');
+      // team logo before the name link
+      if (pa) {
+        var tm = pa.textContent.match(/\s([A-Z]{2,3})\s+(?:QB|RB|WR|TE|PK|PN|DT|DE|LB|CB|S|Def|DEF)\b/);
+        var l = tm && logo(tm[1]);
+        if (l) pa.parentNode.insertBefore(l, pa);
+      }
+      // opponent logo and kickoff chip in the opponent cell
+      var oc = tds[1];
+      if (oc && !oc.querySelector('.dmdl-lu-op')) {
+        var txt = oc.textContent;
+        var mo = txt.match(/^\s*(@|vs)\s*([A-Z]{2,3})/);
+        var k = kickoff(txt);
+        if (k) kicks.push(k);
+        if (mo) {
+          var ol = logo(mo[2]);
+          if (ol) {
+            var w = document.createElement('span');
+            w.className = 'dmdl-lu-op';
+            w.appendChild(ol);
+            oc.insertBefore(w, oc.firstChild);
+            ol.style.margin = '0';
+          }
+        }
+        var chip = null;
+        if (locked) chip = ['lock', 'LOCKED'];
+        else if (k && k.ms < 24 * 3600000) chip = ['soon', 'in ' + fmt(k.ms)];
+        if (chip) {
+          var c = document.createElement('span');
+          c.className = 'dmdl-lu-ch ' + chip[0];
+          c.textContent = chip[1];
+          oc.appendChild(c);
+        }
+      }
+      r.tr.classList.toggle('dmdl-on', r.cb.checked);
+    });
+  });
+
+  // ---- sticky status bar ----
+  var bar = document.createElement('div');
+  bar.id = 'dmdl-lu-bar';
+  bar.innerHTML = '<span class="pill" id="dmdl-lu-pill"></span><span class="cnt" id="dmdl-lu-cnt"></span><span class="nl" id="dmdl-lu-next"></span><span class="nl" id="dmdl-lu-proj"></span><button type="button" id="dmdl-lu-go">Submit lineup</button>';
+  tbl.parentNode.insertBefore(bar, tbl);
+
+  function update() {
+    var picked = 0, proj = 0, bad = [], cnt = '';
+    groups.forEach(function (g) {
+      var n = 0;
+      g.rows.forEach(function (r) {
+        r.tr.classList.toggle('dmdl-on', r.cb.checked);
+        if (r.cb.checked) {
+          n++;
+          if (projIdx > -1 && r.tr.cells[projIdx]) { var v = parseFloat(r.tr.cells[projIdx].textContent); if (!isNaN(v)) proj += v; }
+        }
+      });
+      picked += n;
+      var ok = n >= g.min && n <= g.max;
+      if (!ok) bad.push(n < g.min ? 'pick ' + (g.min - n) + ' more ' + g.pos : 'too many ' + g.pos + ' (max ' + g.max + ')');
+      cnt += '<span class="' + (ok ? '' : 'bad') + '">' + g.pos + ' <b>' + n + '/' + (g.min === g.max ? g.min : g.min + '-' + g.max) + '</b></span>';
+    });
+    var pill = document.getElementById('dmdl-lu-pill');
+    var good;
+    if (total && picked !== total) bad.unshift(picked < total ? 'pick ' + (total - picked) + ' more starter' + (total - picked > 1 ? 's' : '') : 'too many starters');
+    good = !bad.length;
+    pill.className = 'pill' + (good ? '' : ' bad');
+    pill.textContent = good ? '\u2713 ' + picked + (total ? ' of ' + total : '') + ' starters \u00b7 lineup OK' : picked + (total ? ' of ' + total : '') + ' starters \u00b7 ' + bad[0];
+    document.getElementById('dmdl-lu-cnt').innerHTML = cnt;
+    document.getElementById('dmdl-lu-proj').innerHTML = 'Projected<b>' + proj.toFixed(2) + '</b>';
+  }
+  function nextLock() {
+    var n = nowPT(), best = null;
+    kicks.forEach(function (k) { if (k.at > n && (!best || k.at < best.at)) best = k; });
+    var el = document.getElementById('dmdl-lu-next');
+    el.innerHTML = best ? 'Next kickoff &middot; ' + best.label + '<b>in ' + fmt(best.at - n) + '</b>' : '';
+  }
+  groups.forEach(function (g) { g.rows.forEach(function (r) { r.cb.addEventListener('change', update); }); });
+  document.getElementById('dmdl-lu-go').addEventListener('click', function () {
+    var real = document.querySelector('#body_lineup input[type=submit]');
+    if (real) real.click();
+  });
+  update();
+  nextLock();
+  setInterval(nextLock, 30000);
+})();

@@ -144,6 +144,13 @@
   }
 
   function start() {
+    // Submit Lineup page: also load our lineup enhancements (dmdl_lineup.js). Set LINEUP_JS to '' to switch it off.
+    var LINEUP_JS = 'https://synergy327.github.io/DMDL-Helmets/dmdl_lineup.js';
+    if (LINEUP_JS && document.body.id === 'body_lineup') {
+      var ls = document.createElement('script');
+      ls.src = LINEUP_JS;
+      document.head.appendChild(ls);
+    }
     loadMap(function () {
       add();
       new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
