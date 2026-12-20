@@ -36,17 +36,34 @@
     '#dmdl-hs table.rt{width:100%;border-collapse:collapse}',
     '#dmdl-hs table.rt th{font:600 11px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:' + P.mute + ';text-align:right;padding:6px 8px;border-bottom:1px solid ' + P.line + ';background:none}',
     '#dmdl-hs table.rt th:first-child,#dmdl-hs table.rt td.pl{text-align:left}',
-    '#dmdl-hs table.rt td{padding:6px 8px;border-bottom:1px solid #1f1c20;text-align:right;font-size:15px;background:none}',
+    '#dmdl-hs .c.roster{grid-column:span 2}',
+    '#dmdl-hs table.rt td{padding:3px 8px;border-bottom:1px solid #1f1c20;text-align:right;font-size:14px;background:none}',
     '#dmdl-hs table.rt tr.gh td{text-align:left;padding:12px 8px 6px;font:600 12px Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:' + P.amber + ';border-bottom:1px solid ' + P.line + '}',
-    '#dmdl-hs td.pl{display:flex;align-items:center;gap:10px}',
-    '#dmdl-hs img.hs{width:44px;height:32px;object-fit:cover;border-radius:6px;background:#e6e8ec;flex:none}',
+    '#dmdl-hs td.pl{display:flex;align-items:center;gap:8px}',
+    '#dmdl-hs img.hs{width:38px;height:28px;object-fit:cover;border-radius:6px;background:#e6e8ec;flex:none}',
     '#dmdl-hs .pn{display:flex;flex-direction:column;min-width:0}',
     '#dmdl-hs .pn a{color:' + P.white + ';text-decoration:none;font-weight:600}',
     '#dmdl-hs .pn a:hover{color:' + P.amber + '}',
     '#dmdl-hs .pn .tm{font-size:11px;letter-spacing:.08em;color:' + P.mute + '}',
     '#dmdl-hs .inj{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:' + P.amber + ';border:1px solid ' + P.amber + ';border-radius:4px;padding:0 4px}',
     '#dmdl-hs td.pj{color:' + P.amber + ';font-weight:600}',
-    '@media(max-width:800px){#dmdl-hs{grid-template-columns:minmax(0,1fr)}#dmdl-hs .hs-s{display:none}}'
+    '#dmdl-hs .side{display:flex;flex-direction:column;gap:12px;align-self:start;min-width:0}',
+    '#dmdl-hs .al{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #1f1c20;font-size:14px;line-height:1.3}',
+    '#dmdl-hs .al:last-child{border-bottom:0}',
+    '#dmdl-hs .al .d{flex:none;width:9px;height:9px;border-radius:50%;margin-top:5px;background:' + P.amber + '}',
+    '#dmdl-hs .al .d.r{background:#ff3b30}',
+    '#dmdl-hs .al .d.g{background:' + P.ok + '}',
+    '#dmdl-hs .al b{font-weight:600;color:' + P.white + '}',
+    '#dmdl-hs .al span.x{color:' + P.mute + '}',
+    '#dmdl-hs .sg{margin:10px 0}',
+    '#dmdl-hs .sg .t{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:' + P.mute + ';margin-bottom:4px}',
+    '#dmdl-hs .sg .t em{font-style:normal;color:' + P.white + '}',
+    '#dmdl-hs .bar{position:relative;height:8px;background:#1f1c20;border-radius:4px}',
+    '#dmdl-hs .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:' + P.amber + '}',
+    '#dmdl-hs .bar i.up{background:' + P.ok + '}',
+    '#dmdl-hs .bar i.dn{background:#ff6a5a}',
+    '#dmdl-hs .bar u{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:' + P.silver + ';text-decoration:none}',
+    '@media(max-width:800px){#dmdl-hs{grid-template-columns:minmax(0,1fr)}#dmdl-hs .c.roster{grid-column:auto}#dmdl-hs .hs-s{display:none}}'
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'dmdl-hs-css';
@@ -257,7 +274,7 @@
 
   function rosterCard(me) {
     var el = card('My roster', '<div class="sm">Loading your roster</div>');
-    el.style.gridColumn = '1 / -1';
+    el.className += ' roster';
     var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
     function get(q) { return api(base + q, q); }
     Promise.all([get('rosters&FRANCHISE=' + me.id), get('players&DETAILS=1'), getLineup(me).catch(function () { return null; }), get('playerScores&W=YTD')]).then(function (res) {
@@ -296,12 +313,92 @@
     return el;
   }
 
+
+  // ---- Side column: roster alerts and position strength (both built from data the other cards already load)
+  var STAT_OUT = /^(O|OUT|IR|SUS|PUP|NFI)$/i, STAT_Q = /^(Q|D)$/i;
+  function nm2(n) { var m = String(n).split(', '); return m.length === 2 ? m[1] + ' ' + m[0] : n; }
+
+  function alertsCard(me) {
+    var el = card('Roster alerts', '<div class="sm">Checking your roster</div>');
+    var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
+    Promise.all([api(base + 'rosters&FRANCHISE=' + me.id, 'rosters&FRANCHISE=' + me.id), api(base + 'players&DETAILS=1', 'players&DETAILS=1'), getLineup(me)]).then(function (res) {
+      var rp = [].concat((res[0].rosters && res[0].rosters.franchise && res[0].rosters.franchise.player) || []), pm = {}, lu = res[2];
+      [].concat((res[1].players && res[1].players.player) || []).forEach(function (p) { pm[p.id] = p; });
+      if (!lu) { el.innerHTML = '<h3>Roster alerts</h3><div class="sm">Could not read your lineup page.</div>'; return; }
+      var out = [], items = [];
+      function name(id) { return nm2(decode((pm[id] || {}).name || id)); }
+      lu.outs.forEach(function (o) { items.push(['r', '<b>Starter problem</b> <span class="x">' + esc(o) + '</span>']); });
+      var q = [], byeNext = [], idle = [];
+      rp.forEach(function (r) {
+        var li = lu.info[r.id] || {}, inj = li.inj || '';
+        if (r.status === 'ROSTER') {
+          if (lu.starters[r.id] && STAT_Q.test(inj)) q.push(name(r.id) + ' (' + inj.toUpperCase() + ')');
+          if (!lu.starters[r.id] && STAT_OUT.test(inj)) idle.push(name(r.id) + ' (' + inj.toUpperCase() + ')');
+          if (lu.week && li.bye === lu.week + 1) byeNext.push(name(r.id));
+        }
+      });
+      if (q.length) items.push(['a', '<b>Questionable starters</b> <span class="x">' + esc(q.join(', ')) + '</span>']);
+      if (idle.length) items.push(['a', '<b>Hurt but on your bench, not IR</b> <span class="x">' + esc(idle.join(', ')) + '</span>']);
+      if (byeNext.length) items.push(['a', '<b>Bye next week</b> <span class="x">' + esc(byeNext.join(', ')) + '</span>']);
+      if (!items.length) items.push(['g', '<b>All clear.</b> <span class="x">No starter problems, no hurt players on the bench, no byes next week.</span>']);
+      var h = '<h3>Roster alerts</h3>';
+      items.forEach(function (it) { h += '<div class="al"><span class="d ' + it[0] + '"></span><div>' + it[1] + '</div></div>'; });
+      el.innerHTML = h;
+    }).catch(function () { el.innerHTML = '<h3>Roster alerts</h3><div class="sm">MFL is busy right now. Reload in a minute.</div>'; });
+    return el;
+  }
+
+  function strengthCard(me) {
+    var el = card('Position strength', '<div class="sm">Comparing teams</div>');
+    var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
+    getLineup(me).then(function (lu) {
+      var wk = lu && lu.week ? lu.week : '';
+      var pq = 'projectedScores' + (wk ? '&W=' + wk : '');
+      return Promise.all([api(base + 'rosters', 'rosters'), api(base + 'players&DETAILS=1', 'players&DETAILS=1'), api(base + pq, pq)]).then(function (res) {
+        var fr = [].concat((res[0].rosters && res[0].rosters.franchise) || []), pm = {}, proj = {};
+        [].concat((res[1].players && res[1].players.player) || []).forEach(function (p) { pm[p.id] = p; });
+        [].concat((res[2].projectedScores && res[2].projectedScores.playerScore) || []).forEach(function (x) { proj[x.id] = parseFloat(x.score) || 0; });
+        var POS = ['QB', 'RB', 'WR', 'TE', 'PK'], N = {}, mineStart = {};
+        POS.forEach(function (p) { N[p] = 0; });
+        Object.keys(lu.starters).forEach(function (id) { var ps = (pm[id] || {}).position; if (N[ps] != null) N[ps]++; });
+        function best(team, pos, n) {
+          var v = [].concat(team.player || []).filter(function (r) { return r.status === 'ROSTER' && (pm[r.id] || {}).position === pos; }).map(function (r) { return proj[r.id] || 0; }).sort(function (a, b) { return b - a; });
+          var t = 0; for (var i = 0; i < n; i++) t += v[i] || 0; return t;
+        }
+        var h = '<h3>Position strength \u00b7 Week ' + esc(wk) + '</h3>';
+        POS.forEach(function (pos) {
+          if (!N[pos]) return;
+          var vals = fr.map(function (t) { return best(t, pos, N[pos]); });
+          var mine = 0; fr.forEach(function (t) { if (t.id === me.id) mine = best(t, pos, N[pos]); });
+          var avg = vals.reduce(function (a, b) { return a + b; }, 0) / (vals.length || 1);
+          if (!avg) return;
+          var pct = Math.round((mine / avg - 1) * 100), w = Math.max(4, Math.min(100, mine / avg * 50));
+          var cls = pct >= 5 ? 'up' : (pct <= -5 ? 'dn' : '');
+          var rank = 1 + vals.filter(function (v) { return v > mine; }).length;
+          h += '<div class="sg"><div class="t"><span>' + pos + '</span><em>' + (pct > 0 ? '+' : '') + pct + '% \u00b7 ' + rank + ' of ' + vals.length + '</em></div><div class="bar"><i class="' + cls + '" style="width:' + w + '%"></i><u></u></div></div>';
+        });
+        h += '<div class="sm" style="margin-top:8px;text-transform:none;letter-spacing:.02em">Your best players at each spot vs the league average (line), by this week\u2019s projection.</div>';
+        el.innerHTML = h;
+      });
+    }).catch(function () { el.innerHTML = '<h3>Position strength</h3><div class="sm">MFL is busy right now. Reload in a minute.</div>'; });
+    return el;
+  }
+
+  function sideCol(me) {
+    var d = document.createElement('div');
+    d.className = 'side';
+    d.appendChild(alertsCard(me));
+    d.appendChild(strengthCard(me));
+    return d;
+  }
+
   // The list of cards, in order. Add, move or remove one here.
   var CARDS = [
     function (ctx) { return weekCard(ctx.me); },
     function (ctx) { return matchupCard(ctx.me, ctx.names); },
     function () { return actionsCard(); },
-    function (ctx) { return rosterCard(ctx.me); }
+    function (ctx) { return rosterCard(ctx.me); },
+    function (ctx) { return sideCol(ctx.me); }
   ];
 
   function start() {
