@@ -379,12 +379,16 @@
         if (!want && r.cb.checked) { if (ok(r)) offs.push({ g: g, r: r }); else notes.push(info(r).name + ' is locked as a starter, so he stays.'); }
       });
     });
+    var picked = 0;
+    groups.forEach(function (g) { g.rows.forEach(function (r) { if (r.cb.checked) picked++; }); });
     ons.forEach(function (o) {
       var i = offs.findIndex(function (x) { return x.g === o.g; });
-      if (i > -1) { changes.push({ out: offs[i].r, inn: o.r, why: 'Not a starter last week' }); offs.splice(i, 1); }
-      else changes.push({ out: null, inn: o.r, why: 'Started last week' });
+      if (i > -1) { changes.push({ out: offs[i].r, inn: o.r, why: 'Not a starter last week' }); offs.splice(i, 1); return; }
+      var n = o.g.rows.filter(function (x) { return x.cb.checked; }).length;
+      if (total && picked < total && n < o.g.max) { picked++; changes.push({ out: null, inn: o.r, why: 'Started last week' }); }
+      else notes.push(info(o.r).name + ' started last week, but there is no open spot for him.');
     });
-    offs.forEach(function (x) { changes.push({ out: x.r, inn: null, why: 'Benched last week' }); });
+    offs.forEach(function (x) { notes.push(info(x.r).name + ' was benched last week, but no one else is available to take his spot, so he stays.'); });
     return { changes: changes, notes: notes };
   }
   document.getElementById('dmdl-lu-copy').addEventListener('click', function () {
