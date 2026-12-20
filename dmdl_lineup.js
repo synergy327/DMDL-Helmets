@@ -175,7 +175,7 @@
   // ---- sticky status bar ----
   var bar = document.createElement('div');
   bar.id = 'dmdl-lu-bar';
-  bar.innerHTML = '<span class="pill" id="dmdl-lu-pill"></span><span class="cnt" id="dmdl-lu-cnt"></span><span class="nl" id="dmdl-lu-next"></span><span class="nl" id="dmdl-lu-proj"></span><button type="button" id="dmdl-lu-fix" class="alt">Fix lineup</button><button type="button" id="dmdl-lu-go">Submit lineup</button>';
+  bar.innerHTML = '<span class="pill" id="dmdl-lu-pill"></span><span class="cnt" id="dmdl-lu-cnt"></span><span class="nl" id="dmdl-lu-next"></span><span class="nl" id="dmdl-lu-proj"></span><button type="button" id="dmdl-lu-copy" class="alt">Copy last week</button><button type="button" id="dmdl-lu-fix" class="alt">Fix lineup</button><button type="button" id="dmdl-lu-go">Submit lineup</button>';
   tbl.parentNode.insertBefore(bar, tbl);
 
   function update() {
@@ -335,24 +335,25 @@
     }
     return { changes: changes, notes: notes };
   }
-  function showFix() {
-    var plan = planFix();
+  function showFix(plan, label) {
+    plan = plan && plan.changes ? plan : planFix();
+    label = label || 'Fix lineup';
     closePicker();
     var bd = document.createElement('div');
     bd.id = 'dmdl-pk-bd';
-    var h = '<div id="dmdl-pk" role="dialog" aria-modal="true"><div class="hd"><small>Fix lineup</small><b>' + (plan.changes.length ? plan.changes.length + ' change' + (plan.changes.length > 1 ? 's' : '') + ' to review' : 'Nothing to fix') + '</b></div><div class="ls">';
+    var h = '<div id="dmdl-pk" role="dialog" aria-modal="true"><div class="hd"><small>' + label + '</small><b>' + (plan.changes.length ? plan.changes.length + ' change' + (plan.changes.length > 1 ? 's' : '') + ' to review' : 'Nothing to fix') + '</b></div><div class="ls">';
     plan.changes.forEach(function (c) {
-      var a = c.out ? info(c.out) : null, b = info(c.inn);
-      h += '<div class="fx"><span class="o">' + (a ? a.name.replace(/</g, '') + '<em>' + c.why + ' \u00b7 ' + a.team + ' ' + a.pos + '</em>' : 'Empty slot<em>Open</em>') + '</span><span class="ar">\u2192</span><span class="n">' + b.name.replace(/</g, '') + '<em>' + b.team + ' ' + b.pos + (b.proj !== null ? ' \u00b7 proj ' + b.proj.toFixed(2) : '') + '</em></span></div>';
+      var a = c.out ? info(c.out) : null, b = c.inn ? info(c.inn) : null;
+      h += '<div class="fx"><span class="o">' + (a ? a.name.replace(/</g, '') + '<em>' + c.why + ' \u00b7 ' + a.team + ' ' + a.pos + '</em>' : 'Empty slot<em>Open</em>') + '</span><span class="ar">\u2192</span><span class="n">' + (b ? b.name.replace(/</g, '') + '<em>' + b.team + ' ' + b.pos + (b.proj !== null ? ' \u00b7 proj ' + b.proj.toFixed(2) : '') + '</em>' : 'Bench<em>Open slot</em>') + '</span></div>';
     });
-    if (!plan.changes.length) h += '<div class="none">No Out, IR, suspended or bye starters. Your lineup looks fine.</div>';
+    if (!plan.changes.length) h += '<div class="none">' + (label === 'Fix lineup' ? 'No Out, IR, suspended or bye starters. Your lineup looks fine.' : 'This lineup already matches last week.') + '</div>';
     plan.notes.forEach(function (n) { h += '<div class="nt">' + n.replace(/</g, '') + '</div>'; });
-    h += '<div class="nt">Questionable and doubtful players are not moved. Nothing is saved until you press Submit lineup.</div></div><div class="ft"><button type="button" id="dmdl-pk-x">Cancel</button>' + (plan.changes.length ? '<button type="button" class="go" id="dmdl-pk-ok">Apply</button>' : '') + '</div></div>';
+    h += '<div class="nt">' + (label === 'Fix lineup' ? 'Questionable and doubtful players are not moved. ' : '') + 'Nothing is saved until you press Submit lineup.</div></div><div class="ft"><button type="button" id="dmdl-pk-x">Cancel</button>' + (plan.changes.length ? '<button type="button" class="go" id="dmdl-pk-ok">Apply</button>' : '') + '</div></div>';
     bd.innerHTML = h;
     bd.addEventListener('click', function (e) {
       if (e.target === bd || e.target.id === 'dmdl-pk-x') { closePicker(); return; }
       if (e.target.id === 'dmdl-pk-ok') {
-        plan.changes.forEach(function (c) { if (c.out) setBox(c.out, false); setBox(c.inn, true); });
+        plan.changes.forEach(function (c) { if (c.out) setBox(c.out, false); if (c.inn) setBox(c.inn, true); });
         closePicker();
         update();
       }
@@ -360,7 +361,38 @@
     document.body.appendChild(bd);
     document.addEventListener('keydown', onKey);
   }
-  document.getElementById('dmdl-lu-fix').addEventListener('click', showFix);
+  document.getElementById('dmdl-lu-fix').addEventListener('click', function () { showFix(); });
+
+  // ---- Copy last week: the page prints last week's starters in bold ----
+  function isBold(r) {
+    var a = r.tr.querySelector('a[class*="position_"]');
+    if (!a) return false;
+    var w = getComputedStyle(a).fontWeight;
+    return w === 'bold' || parseInt(w, 10) >= 600 || !!a.closest('b,strong');
+  }
+  function planCopy() {
+    var changes = [], notes = [], offs = [], ons = [];
+    groups.forEach(function (g) {
+      g.rows.forEach(function (r) {
+        var want = isBold(r);
+        if (want && !r.cb.checked) { if (ok(r)) ons.push({ g: g, r: r }); else notes.push(info(r).name + ' started last week but is locked now.'); }
+        if (!want && r.cb.checked) { if (ok(r)) offs.push({ g: g, r: r }); else notes.push(info(r).name + ' is locked as a starter, so he stays.'); }
+      });
+    });
+    ons.forEach(function (o) {
+      var i = offs.findIndex(function (x) { return x.g === o.g; });
+      if (i > -1) { changes.push({ out: offs[i].r, inn: o.r, why: 'Not a starter last week' }); offs.splice(i, 1); }
+      else changes.push({ out: null, inn: o.r, why: 'Started last week' });
+    });
+    offs.forEach(function (x) { changes.push({ out: x.r, inn: null, why: 'Benched last week' }); });
+    return { changes: changes, notes: notes };
+  }
+  document.getElementById('dmdl-lu-copy').addEventListener('click', function () {
+    var n = 0;
+    groups.forEach(function (g) { g.rows.forEach(function (r) { if (isBold(r)) n++; }); });
+    if (!n) { showFix({ changes: [], notes: ['No bold starters found on this page, so there is nothing to copy.'] }, 'Copy last week'); return; }
+    showFix(planCopy(), 'Copy last week');
+  });
 
   // ---- tie-breaker note in the bar ----
   var tbSel = document.querySelector('select[name^="TIEBREAKER"]');
