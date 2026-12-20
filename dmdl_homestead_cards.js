@@ -154,6 +154,7 @@
   }
   function fmt(ms) { var m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h > 0 ? h + 'h ' + ('0' + (m % 60)).slice(-2) + 'm' : m + 'm'; }
 
+  function injLbl(x) { x = String(x || '').toUpperCase(); return x === 'O' ? 'OUT' : x; }
   function readLineup(html) {
     var doc = new DOMParser().parseFromString(html, 'text/html'), tbl = null;
     [].forEach.call(doc.querySelectorAll('table.report'), function (t) { if (!tbl && t.querySelector('input[type=checkbox]') && /Select\s+\d/i.test(t.textContent)) tbl = t; });
@@ -192,7 +193,7 @@
         var inj = injIdx > -1 && r.tr.cells[injIdx] ? r.tr.cells[injIdx].textContent.trim() : '';
         var bye = byeIdx > -1 && r.tr.cells[byeIdx] ? parseInt(r.tr.cells[byeIdx].textContent, 10) : NaN;
         var a = r.tr.querySelector('a[class*="position_"]'), nm = a ? a.textContent.replace(/\*/g, '').replace(/\s+[A-Z]{2,3}\s+[A-Z]{1,3}$/, '').trim() : 'Starter';
-        if (/^(O|OUT|IR|SUS)$/i.test(inj)) outs.push(nm + ' (' + inj.toUpperCase() + ')');
+        if (/^(O|OUT|IR|SUS)$/i.test(inj)) outs.push(nm + ' (' + injLbl(inj) + ')');
         else if (week && bye === week) outs.push(nm + ' (bye)');
       });
       picked += n;
@@ -293,7 +294,7 @@
       function nm(n) { var m = n.split(', '); return m.length === 2 ? m[1] + ' ' + m[0] : n; }
       function row(o) {
         var img = o.espn ? 'https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/' + esc(o.espn) + '.png&w=96&h=70' : '/player_photos_2014/' + esc(o.id) + '_thumb.jpg';
-        var inj = o.inj ? '<span class="inj">' + esc(o.inj) + '</span>' : '';
+        var inj = o.inj ? '<span class="inj">' + esc(injLbl(o.inj)) + '</span>' : '';
         return '<tr><td class="pl"><img class="hs" src="' + img + '" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'/player_photos_2014/' + esc(o.id) + '_thumb.jpg\'}else{this.onerror=null;this.style.visibility=\'hidden\'}" alt=""><span class="pn"><a href="/' + year + '/player?L=' + lid + '&P=' + esc(o.id) + '">' + esc(nm(o.name)) + '</a>' + inj + '<span class="tm">' + esc(o.team) + ' ' + esc(o.pos) + '</span></span></td>' +
           '<td class="hs-s">' + (isNaN(o.bye) ? '-' : o.bye) + '</td><td class="hs-s">' + (o.ytd == null || isNaN(o.ytd) ? '-' : o.ytd.toFixed(1)) + '</td><td class="pj">' + (o.proj == null || isNaN(o.proj) ? '-' : o.proj.toFixed(2)) + '</td></tr>';
       }
@@ -332,8 +333,8 @@
       rp.forEach(function (r) {
         var li = lu.info[r.id] || {}, inj = li.inj || '';
         if (r.status === 'ROSTER') {
-          if (lu.starters[r.id] && STAT_Q.test(inj)) q.push(name(r.id) + ' (' + inj.toUpperCase() + ')');
-          if (!lu.starters[r.id] && STAT_OUT.test(inj)) idle.push(name(r.id) + ' (' + inj.toUpperCase() + ')');
+          if (lu.starters[r.id] && STAT_Q.test(inj)) q.push(name(r.id) + ' (' + injLbl(inj) + ')');
+          if (!lu.starters[r.id] && STAT_OUT.test(inj)) idle.push(name(r.id) + ' (' + injLbl(inj) + ')');
           if (lu.week && li.bye === lu.week + 1) byeNext.push(name(r.id));
         }
       });
