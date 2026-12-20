@@ -33,21 +33,47 @@
     if (altName) nameEl.textContent = altName;
     if (!lid) { divEl.textContent = ''; return; }
 
-    // Quick links under the team name (Add / Drop, IR, Taxi Squad). Built first so they show even if the league data fails.
+    // Status chips under the team name (replaces the old Add / Drop, IR, Taxi Squad buttons, which now live in Quick Actions).
     var box = document.getElementById('hh-actions');
-    if (box && !box.querySelector('a')) {
-      if (!box.getAttribute('style')) box.setAttribute('style', 'display:flex;gap:8px;flex-wrap:wrap');
-      var root = '/' + year + '/';
-      [
-        ['Add / Drop', root + 'add_drop?L=' + lid],
-        ['IR', root + 'options?L=' + lid + '&O=18'],
-        ['Taxi Squad', root + 'options?L=' + lid + '&O=98']
-      ].forEach(function (l) {
-        var a = document.createElement('a');
-        a.textContent = l[0];
-        a.href = l[1];
-        box.appendChild(a);
-      });
+    if (box) {
+      box.innerHTML = '';
+      box.setAttribute('style', 'display:flex;gap:8px;flex-wrap:wrap');
+      if (!document.getElementById('dmdl-chip-css')) {
+        var cs = document.createElement('style');
+        cs.id = 'dmdl-chip-css';
+        cs.textContent = '#hh-actions .dmdl-chip{display:inline-flex;flex-direction:column;gap:2px;min-width:78px;border:1px solid #2a262b;background:#141214;border-radius:8px;padding:6px 12px;font-family:Oswald,sans-serif}' +
+          '#hh-actions .dmdl-chip b{font-size:18px;font-weight:600;color:#e6e8ec;line-height:1.1}' +
+          '#hh-actions .dmdl-chip i{font-style:normal;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#a9adb5}' +
+          '#hh-actions .dmdl-chip.hot b{color:#f6a73c}';
+        document.head.appendChild(cs);
+      }
+    }
+    function chips(me) {
+      if (!box || !me) return;
+      fetch('/' + year + '/export?L=' + lid + '&JSON=1&TYPE=leagueStandings', { credentials: 'include' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var f = [].concat((j.leagueStandings && j.leagueStandings.franchise) || []).filter(function (x) { return x.id === me.id; })[0];
+          if (!f) return;
+          var pf = parseFloat(f.pf);
+          var items = [
+            ['Record', f.h2hwlt || '-'],
+            ['Division', f.divwlt || '-'],
+            ['Points for', isNaN(pf) ? '-' : pf.toFixed(1)],
+            ['Streak', f.strk && f.strk !== '-' ? f.strk : '-'],
+            ['Waiver', f.ww ? '#' + f.ww : '-']
+          ];
+          box.innerHTML = '';
+          items.forEach(function (it) {
+            var d = document.createElement('div');
+            d.className = 'dmdl-chip';
+            d.innerHTML = '<b></b><i></i>';
+            d.firstChild.textContent = it[1];
+            d.lastChild.textContent = it[0];
+            box.appendChild(d);
+          });
+        })
+        .catch(function () {});
     }
 
     fetch('/' + year + '/export?L=' + lid + '&JSON=1&TYPE=league', { credentials: 'include' })
@@ -65,6 +91,7 @@
           teams.forEach(function (t) { if (!me && decode(t.name).trim() === altName) me = t; });
         }
         if (!me) { if (!altName) nameEl.textContent = ''; divEl.textContent = ''; return; }
+        chips(me);
         nameEl.textContent = decode(me.name);
         var dn = '';
         divs.forEach(function (d) { if (d.id === me.division) dn = decode(d.name); });

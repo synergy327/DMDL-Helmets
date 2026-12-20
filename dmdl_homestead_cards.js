@@ -156,7 +156,7 @@
   }
 
   function actionsCard() {
-    var items = [['Submit Lineup', 'Submit Lineup'], ['Add / Drop', 'Add/Drops'], ['Trades', 'Trades'], ['Live Scoring', 'Live Scoring'], ['Rosters', 'Rosters'], ['Draft', 'Draft']], h = '<div class="qa">';
+    var items = [['Submit Lineup', 'Submit Lineup'], ['Add / Drop', 'Add/Drops'], ['Trades', 'Trades'], ['Live Scoring', 'Live Scoring'], ['Rosters', 'Rosters'], ['Draft', 'Draft'], ['Taxi Squad', 'Taxi Squad'], ['IR', 'Injured Reserve']], h = '<div class="qa">';
     items.forEach(function (it) { var href = navLink(it[1]); if (href) h += '<a href="' + href + '">' + esc(it[0]) + '</a>'; });
     h += '</div>';
     return card('Quick actions', h);
