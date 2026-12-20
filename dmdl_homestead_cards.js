@@ -165,19 +165,31 @@
   function matchupCard(me, names) {
     var el = card('My matchup', '<div class="sm">Loading</div>');
     var live = navLink('Live Scoring');
-    fetch('/' + year + '/export?L=' + lid + '&JSON=1&TYPE=liveScoring', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (j) {
-      var ls = j.liveScoring || {}, mus = [].concat(ls.matchup || []), mine = null;
-      mus.forEach(function (m) { var fr = [].concat(m.franchise || []); fr.forEach(function (f) { if (f.id === me.id) mine = fr; }); });
-      if (!mine || mine.length < 2) { el.innerHTML = '<h3>My matchup</h3><div class="sm">No matchup found for this week.</div>' + (live ? '<a class="btn alt" href="' + live + '">Live Scoring</a>' : ''); return; }
-      var a = mine.filter(function (f) { return f.id === me.id; })[0], b = mine.filter(function (f) { return f.id !== me.id; })[0];
-      var sa = parseFloat(a.score) || 0, sb = parseFloat(b.score) || 0;
-      var h = '<h3>My matchup' + (ls.week ? ' \u00b7 Week ' + esc(ls.week) : '') + '</h3><div class="vs">';
-      h += '<div class="t' + (sa > sb ? ' lead' : '') + '">' + esc(names[a.id] || 'You') + '<b>' + sa.toFixed(2) + '</b></div><div class="x">VS</div>';
-      h += '<div class="t r' + (sb > sa ? ' lead' : '') + '">' + esc(names[b.id] || 'Opponent') + '<b>' + sb.toFixed(2) + '</b></div></div>';
-      h += '<div class="row"><div class="sm">You: ' + esc(a.playersYetToPlay || 0) + ' yet to play</div><div class="sm">Them: ' + esc(b.playersYetToPlay || 0) + ' yet to play</div></div>';
-      if (live) h += '<a class="btn alt" href="' + live + '">Open Live Scoring</a>';
-      el.innerHTML = h;
-    }).catch(function () { el.innerHTML = '<h3>My matchup</h3><div class="sm">Could not load scoring.</div>' + (live ? '<a class="btn alt" href="' + live + '">Live Scoring</a>' : ''); });
+    var btn = live ? '<a class="btn alt" href="' + live + '">Open Live Scoring</a>' : '';
+    var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
+    function get(t) { return fetch(base + t, { credentials: 'include' }).then(function (r) { return r.json(); }); }
+    get('liveScoring').then(function (j) {
+      var ls = j.liveScoring || {}, wk = ls.week, fr = [].concat(ls.franchise || []);
+      var a = fr.filter(function (f) { return f.id === me.id; })[0];
+      if (!a) { el.innerHTML = '<h3>My matchup</h3><div class="sm">No scoring yet this week.</div>' + btn; return; }
+      return get('schedule&W=' + wk).then(function (sj) {
+        var ws = [].concat((sj.schedule && sj.schedule.weeklySchedule) || []), opp = null;
+        ws.forEach(function (w) { [].concat(w.matchup || []).forEach(function (m) { var f = [].concat(m.franchise || []); f.forEach(function (x) { if (x.id === me.id) f.forEach(function (y) { if (y.id !== me.id) opp = y.id; }); }); }); });
+        var sa = parseFloat(a.score) || 0, h;
+        if (opp) {
+          var b = fr.filter(function (f) { return f.id === opp; })[0] || {}, sb = parseFloat(b.score) || 0;
+          h = '<h3>My matchup \u00b7 Week ' + esc(wk) + '</h3><div class="vs"><div class="t' + (sa > sb ? ' lead' : '') + '">' + esc(names[me.id]) + '<b>' + sa.toFixed(2) + '</b></div><div class="x">VS</div>';
+          h += '<div class="t r' + (sb > sa ? ' lead' : '') + '">' + esc(names[opp] || 'Opponent') + '<b>' + sb.toFixed(2) + '</b></div></div>';
+          h += '<div class="row"><div class="sm">You: ' + esc(a.playersYetToPlay || 0) + ' yet to play</div><div class="sm">Them: ' + esc(b.playersYetToPlay || 0) + ' yet to play</div></div>';
+        } else {
+          var rank = 1 + fr.filter(function (f) { return (parseFloat(f.score) || 0) > sa; }).length;
+          h = '<h3>My score \u00b7 Week ' + esc(wk) + '</h3><div class="row" style="margin-top:0"><div><div class="sm">Live score</div><div class="big">' + sa.toFixed(2) + '</div></div>';
+          h += '<div style="text-align:right"><div class="sm">League rank this week</div><div class="big" style="font-size:20px">' + rank + ' of ' + fr.length + '</div></div></div>';
+          h += '<div class="row"><div class="sm">' + esc(a.playersCurrentlyPlaying || 0) + ' playing now</div><div class="sm">' + esc(a.playersYetToPlay || 0) + ' yet to play</div></div>';
+        }
+        el.innerHTML = h + btn;
+      });
+    }).catch(function () { el.innerHTML = '<h3>My matchup</h3><div class="sm">Could not load scoring.</div>' + btn; });
     return el;
   }
 
