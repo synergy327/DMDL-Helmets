@@ -333,3 +333,6 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
   background:#c8102e;
   color:#fff;
 }
+
+/* Submit Lineup page: hide the big franchise helmet so the lineup starts near the top (Dec 20). Delete this rule to bring it back. */
+#body_lineup img.franchiselogo{display:none!important}
