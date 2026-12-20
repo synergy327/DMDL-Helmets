@@ -165,7 +165,7 @@
     if (!top || !top.parentNode || top.parentNode.tagName !== 'TR' || !a.length || !b.length) { if (box) box.parentNode.style.display = 'none'; return; }
     if (!box) {
       var tr = document.createElement('tr'), td = document.createElement('td');
-      td.id = 'dm-pos'; td.colSpan = top.parentNode.cells.length || 1; tr.appendChild(td);
+      td.id = 'dm-pos'; td.colSpan = 99; tr.appendChild(td);
       top.parentNode.parentNode.insertBefore(tr, top.parentNode.nextSibling);
       box = td;
     }
