@@ -57,6 +57,14 @@
     '@media(max-width:600px){#dmdl-lu-bar{position:static}',
     '#body_lineup table.report tr>:nth-child(6),#body_lineup table.report tr>:nth-child(7),#body_lineup table.report tr>:nth-child(8),#body_lineup table.report tr>:nth-child(9),#body_lineup table.report tr>:nth-child(11),#body_lineup table.report tr>:nth-child(12),#body_lineup table.report tr>:nth-child(13){display:none}',
     '#body_lineup table.report td,#body_lineup table.report th{padding-left:4px!important;padding-right:4px!important}',
+    '#body_lineup table.report{width:100%!important;table-layout:auto}',
+    '#body_lineup table.report td,#body_lineup table.report th{white-space:normal!important}',
+    '#body_lineup table.report tr>:nth-child(5),#body_lineup table.report .dmdl-hc{display:none}',
+    '#body_lineup table.report img.dmdl-hs{width:34px!important;height:34px!important}',
+    '#body_lineup table.report textarea{width:100%!important;max-width:100%!important;box-sizing:border-box}',
+    '#body_lineup table.report caption{width:auto!important;white-space:normal!important}',
+    '#body_lineup table.report caption img{max-width:60%!important;height:auto!important}',
+    '#body_lineup table.report select{max-width:100%}',
     '#body_lineup{padding-bottom:72px}',
     '#dmdl-lu-dock{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:' + P.panel + ';border-top:2px solid ' + P.red + ';padding:10px 12px;font-family:Oswald,sans-serif}',
     '#dmdl-lu-dock .pill{display:inline-block;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid ' + P.okLine + ';background:' + P.okBg + ';color:' + P.ok + ';min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -180,6 +188,9 @@
       r.tr.classList.toggle('dmdl-on', r.cb.checked);
     });
   });
+
+  // phone: hide the group-label column only on header and player rows (the tie-breaker and message rows keep their labels)
+  [].forEach.call(tbl.rows, function (tr) { if ((tr === header || tr.querySelector('input[type=checkbox]')) && tr.cells[0]) tr.cells[0].classList.add('dmdl-hc'); });
 
   // ---- sticky status bar ----
   var bar = document.createElement('div');
