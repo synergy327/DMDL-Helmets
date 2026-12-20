@@ -35,6 +35,42 @@
   ].join('\n');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
+
+  // Shared MFL request helper: one request at a time (250 ms apart), answers kept in localStorage for a while, retries politely on 429.
+  var Q = window.__dmdlQ = window.__dmdlQ || { p: Promise.resolve() };
+  function ttlFor(q) {
+    if (/^liveScoring/.test(q)) return 30000;
+    if (/^players/.test(q)) return 86400000;
+    if (/^(league&|league$|schedule)/.test(q)) return 3600000;
+    if (/^rosters/.test(q)) return 120000;
+    if (/^(freeAgents|leagueStandings)/.test(q)) return 300000;
+    return 600000;
+  }
+  function trimPlayers(j) {
+    var a = [].concat((j.players && j.players.player) || []).map(function (p) { return { id: p.id, name: p.name, position: p.position, team: p.team, espn_id: p.espn_id }; });
+    return { players: { player: a } };
+  }
+  function api(url, q) {
+    var key = 'dmdl_api:' + url, ttl = ttlFor(q);
+    try { var c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return Promise.resolve(c.d); } catch (e) {}
+    function go(n) {
+      return fetch(url, { credentials: 'include' }).then(function (r) {
+        if (r.status === 429 && n < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return go(n + 1); });
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      });
+    }
+    var res = Q.p.then(function () {
+      return go(0).then(function (j) {
+        var d = /^players/.test(q) ? trimPlayers(j) : j;
+        try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+        return d;
+      });
+    });
+    Q.p = res.catch(function () {}).then(function () { return new Promise(function (ok) { setTimeout(ok, 250); }); });
+    return res;
+  }
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function decode(s) { var t = document.createElement('textarea'); t.innerHTML = String(s == null ? '' : s); return t.value; }
   var ym = location.pathname.match(/\/(\d{4})\//), year = ym ? ym[1] : String(new Date().getFullYear());
@@ -95,7 +131,7 @@
   root.appendChild(card);
 
   var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
-  function get(q) { return fetch(base + q, { credentials: 'include' }).then(function (r) { return r.json(); }); }
+  function get(q) { return api(base + q, q); }
   var POS = ['QB', 'RB', 'WR', 'TE', 'PK'], cur = 'RB', data = null;
 
   function draw() {
@@ -116,7 +152,7 @@
     [].forEach.call(card.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { cur = b.getAttribute('data-p'); draw(); }; });
   }
 
-  Promise.all([get('freeAgents'), get('projectedScores'), get('players'), get('playerScores&W=YTD')]).then(function (res) {
+  Promise.all([get('freeAgents'), get('projectedScores'), get('players&DETAILS=1'), get('playerScores&W=YTD')]).then(function (res) {
     var fa = {}, locked = 0, total = 0, list = [].concat((res[0].freeAgents && res[0].freeAgents.leagueUnit && res[0].freeAgents.leagueUnit.player) || []);
     list.forEach(function (p) { total++; if (p.status === 'locked') locked++; });
     var allLocked = total > 0 && locked === total;

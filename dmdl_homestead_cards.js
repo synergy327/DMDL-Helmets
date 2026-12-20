@@ -57,6 +57,42 @@
   root.id = 'dmdl-hs';
   hdr.parentNode.insertBefore(root, hdr.nextSibling);
 
+
+  // Shared MFL request helper: one request at a time (250 ms apart), answers kept in localStorage for a while, retries politely on 429.
+  var Q = window.__dmdlQ = window.__dmdlQ || { p: Promise.resolve() };
+  function ttlFor(q) {
+    if (/^liveScoring/.test(q)) return 30000;
+    if (/^players/.test(q)) return 86400000;
+    if (/^(league&|league$|schedule)/.test(q)) return 3600000;
+    if (/^rosters/.test(q)) return 120000;
+    if (/^(freeAgents|leagueStandings)/.test(q)) return 300000;
+    return 600000;
+  }
+  function trimPlayers(j) {
+    var a = [].concat((j.players && j.players.player) || []).map(function (p) { return { id: p.id, name: p.name, position: p.position, team: p.team, espn_id: p.espn_id }; });
+    return { players: { player: a } };
+  }
+  function api(url, q) {
+    var key = 'dmdl_api:' + url, ttl = ttlFor(q);
+    try { var c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return Promise.resolve(c.d); } catch (e) {}
+    function go(n) {
+      return fetch(url, { credentials: 'include' }).then(function (r) {
+        if (r.status === 429 && n < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return go(n + 1); });
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      });
+    }
+    var res = Q.p.then(function () {
+      return go(0).then(function (j) {
+        var d = /^players/.test(q) ? trimPlayers(j) : j;
+        try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+        return d;
+      });
+    });
+    Q.p = res.catch(function () {}).then(function () { return new Promise(function (ok) { setTimeout(ok, 250); }); });
+    return res;
+  }
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function decode(s) { var t = document.createElement('textarea'); t.innerHTML = String(s == null ? '' : s); return t.value; }
   function card(title, html) { var d = document.createElement('div'); d.className = 'c'; d.innerHTML = '<h3>' + esc(title) + '</h3>' + html; return d; }
@@ -78,7 +114,7 @@
 
   // ---- data: who am I, and the league's team names ----
   function getMe() {
-    return fetch('/' + year + '/export?L=' + lid + '&JSON=1&TYPE=league', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (j) {
+    return api('/' + year + '/export?L=' + lid + '&JSON=1&TYPE=league', 'league').then(function (j) {
       var teams = [].concat(j.league.franchises.franchise), me = null, names = {};
       teams.forEach(function (t) { names[t.id] = decode(t.name); });
       if (pageFid && pageFid !== '0000') teams.forEach(function (t) { if (t.id === pageFid) me = t; });
@@ -192,7 +228,7 @@
     var live = navLink('Live Scoring');
     var btn = live ? '<a class="btn alt" href="' + live + '">Open Live Scoring</a>' : '';
     var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
-    function get(t) { return fetch(base + t, { credentials: 'include' }).then(function (r) { return r.json(); }); }
+    function get(t) { return api(base + t, t); }
     get('liveScoring').then(function (j) {
       var ls = j.liveScoring || {}, wk = ls.week, fr = [].concat(ls.franchise || []);
       var a = fr.filter(function (f) { return f.id === me.id; })[0];
@@ -223,7 +259,7 @@
     var el = card('My roster', '<div class="sm">Loading your roster</div>');
     el.style.gridColumn = '1 / -1';
     var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
-    function get(q) { return fetch(base + q, { credentials: 'include' }).then(function (r) { return r.json(); }); }
+    function get(q) { return api(base + q, q); }
     Promise.all([get('rosters&FRANCHISE=' + me.id), get('players&DETAILS=1'), getLineup(me).catch(function () { return null; }), get('playerScores&W=YTD')]).then(function (res) {
       var rp = [].concat((res[0].rosters && res[0].rosters.franchise && res[0].rosters.franchise.player) || []);
       var pm = {}; [].concat((res[1].players && res[1].players.player) || []).forEach(function (p) { pm[p.id] = p; });
