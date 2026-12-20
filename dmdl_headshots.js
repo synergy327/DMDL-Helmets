@@ -18,6 +18,11 @@
   var MAP_KEY = 'dmdl_espn_map_v1', MAP_TTL = 24 * 60 * 60 * 1000; // MFL asks for the player list no more than once a day
   var P = { red: '#c8102e', amber: '#f6a73c', amberHi: '#ffd08a', white: '#e6e8ec', backdrop: '#e6e8ec' };
   var ESPN_MAP = null; // MFL id -> ESPN id
+  // Team logos: our own copies on GitHub Pages, named by MFL team code. Set USE_LOGOS false to hide them.
+  var USE_LOGOS = true;
+  var LOGO_URL = 'https://synergy327.github.io/DMDL-Helmets/dmdl_nfl_{code}.png';
+  var LOGO_CODES = ' ari atl bal buf car chi cin cle dal den det gbp hou ind jac kcc lac lar lvr mia min nep nos nyg nyj phi pit sea sfo tbb ten was ';
+  P.chip = '#f2f2f2'; // light chip behind logos so dark ones (Jets, Giants, Colts, Titans, Cowboys) stay visible
 
   var css = [
     '.dmdl-hs{box-sizing:border-box;width:45px;height:45px;border-radius:50%;border:2px solid ' + P.red + ';vertical-align:middle;margin-right:10px;object-fit:cover;object-position:50% 12%;background:' + P.backdrop + '}',
@@ -30,7 +35,9 @@
     '.dmdl-ln{font-family:Oswald,sans-serif;font-size:17.9px;text-transform:uppercase;color:' + P.amber + ';white-space:nowrap}',
     '.dmdl-fn{font-family:Oswald,sans-serif;font-size:14.9px;text-transform:uppercase;color:' + P.white + ';white-space:nowrap}',
     '.dmdl-fn *{font-size:13px}',
-    '.dmdl-pd{flex:none;width:44px;text-align:center;font-family:Oswald,sans-serif;font-size:14.9px;line-height:1.3;text-transform:uppercase;color:' + P.white + '}'
+    '.dmdl-tl{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:' + P.chip + ';vertical-align:middle;margin-right:4px}',
+    '.dmdl-tl img{width:16px;height:16px;display:block}',
+    '.dmdl-pd{flex:none;width:62px;text-align:center;font-family:Oswald,sans-serif;font-size:14.9px;line-height:1.3;text-transform:uppercase;color:' + P.white + '}'
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'dmdl-headshots-css';
@@ -104,6 +111,17 @@
       var d = w.querySelectorAll('.dmdl-pd div');
       d[0].textContent = t[4];
       d[1].textContent = t[3];
+      var code = t[3].toLowerCase();
+      if (USE_LOGOS && LOGO_CODES.indexOf(' ' + code + ' ') > -1) {
+        var chip = document.createElement('span');
+        chip.className = 'dmdl-tl';
+        var li = new Image();
+        li.alt = '';
+        li.onerror = function () { chip.style.display = 'none'; };
+        li.src = LOGO_URL.replace('{code}', code);
+        chip.appendChild(li);
+        d[1].insertBefore(chip, d[1].firstChild);
+      }
       var n = a.nextSibling;
       while (n) {
         var nx = n.nextSibling;
