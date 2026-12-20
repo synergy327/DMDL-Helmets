@@ -233,7 +233,7 @@
       rp.forEach(function (r) {
         var p = pm[r.id] || {}, o = { id: r.id, name: decode(p.name || r.id), pos: p.position || '', team: p.team || '', espn: p.espn_id };
         var li = lu && lu.info[r.id] || {};
-        o.proj = li.proj; o.inj = li.inj || ''; o.bye = li.bye; o.ytd = ytd[r.id];
+        o.proj = li.proj; o.inj = /^(Q|D|O|OUT|IR|SUS|PUP|NFI|IR-R)$/i.test(li.inj || '') ? li.inj : ''; o.bye = li.bye; o.ytd = ytd[r.id];
         if (r.status === 'INJURED_RESERVE') G.I.push(o); else if (r.status === 'TAXI_SQUAD') G.T.push(o); else if (lu && lu.starters[r.id]) G.S.push(o); else G.B.push(o);
       });
       Object.keys(G).forEach(function (k) { G[k].sort(function (a, b) { return (ORDER[a.pos] || 9) - (ORDER[b.pos] || 9) || (isNaN(b.proj) ? -1 : b.proj) - (isNaN(a.proj) ? -1 : a.proj); }); });
@@ -241,7 +241,7 @@
       function row(o) {
         var img = o.espn ? 'https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/' + esc(o.espn) + '.png&w=96&h=70' : '/player_photos_2014/' + esc(o.id) + '_thumb.jpg';
         var inj = o.inj ? '<span class="inj">' + esc(o.inj) + '</span>' : '';
-        return '<tr><td class="pl"><img class="hs" src="' + img + '" onerror="this.onerror=null;this.src=\'/player_photos_2014/' + esc(o.id) + '_thumb.jpg\'" alt=""><span class="pn"><a href="/' + year + '/player?L=' + lid + '&P=' + esc(o.id) + '">' + esc(nm(o.name)) + '</a>' + inj + '<span class="tm">' + esc(o.team) + ' ' + esc(o.pos) + '</span></span></td>' +
+        return '<tr><td class="pl"><img class="hs" src="' + img + '" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'/player_photos_2014/' + esc(o.id) + '_thumb.jpg\'}else{this.onerror=null;this.style.visibility=\'hidden\'}" alt=""><span class="pn"><a href="/' + year + '/player?L=' + lid + '&P=' + esc(o.id) + '">' + esc(nm(o.name)) + '</a>' + inj + '<span class="tm">' + esc(o.team) + ' ' + esc(o.pos) + '</span></span></td>' +
           '<td class="hs-s">' + (isNaN(o.bye) ? '-' : o.bye) + '</td><td class="hs-s">' + (o.ytd == null || isNaN(o.ytd) ? '-' : o.ytd.toFixed(1)) + '</td><td class="pj">' + (o.proj == null || isNaN(o.proj) ? '-' : o.proj.toFixed(2)) + '</td></tr>';
       }
       var h = '<h3>My roster</h3><table class="rt"><tr><th>Player</th><th class="hs-s">Bye</th><th class="hs-s">Season</th><th>Proj</th></tr>';
