@@ -17,6 +17,8 @@
     var nameEl = document.getElementById('hh-teamname');
     var divEl = document.getElementById('hh-division');
     if (!nameEl || !divEl) return;
+    var CARDS_JS = 'https://synergy327.github.io/DMDL-Helmets/dmdl_homestead_cards.js';
+    if (CARDS_JS && !window.__dmdlHsCardsLoading) { window.__dmdlHsCardsLoading = true; var cs = document.createElement('script'); cs.src = CARDS_JS; document.head.appendChild(cs); }
 
     var hdr = document.getElementById('homestead-header');
     var img = hdr ? hdr.querySelector('img') : null;
