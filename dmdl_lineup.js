@@ -43,6 +43,16 @@
     '#dmdl-lu-bar .nl{margin-left:auto;text-align:right;font-size:11px;color:#a9adb5;letter-spacing:.06em;text-transform:uppercase;line-height:1.2}',
     '#dmdl-lu-bar .nl b{display:block;font-size:16px;color:' + P.amber + ';font-weight:600}',
     '#dmdl-lu-bar button{border:1px solid ' + P.red + ';background:' + P.red + ';color:#fff;border-radius:8px;padding:9px 18px;font-family:Oswald,sans-serif;font-size:14px;font-weight:600;letter-spacing:.06em;cursor:pointer;text-transform:uppercase}'
+  ,'#dmdl-lu-bar button.alt{background:transparent;color:' + P.amber + ';border-color:' + P.amber + '}',
+    '#dmdl-lu-bar .tbc{flex-basis:100%;font-size:12px;letter-spacing:.05em;color:#a9adb5;text-transform:uppercase}',
+    '#dmdl-lu-bar .tbc b{color:' + P.white + ';font-weight:600}',
+    '#dmdl-pk .fx{display:flex;align-items:center;gap:10px;padding:9px 8px;border-bottom:1px solid #211e22;font-size:14px}',
+    '#dmdl-pk .fx .o{color:#ff8a7a;flex:1;min-width:0}',
+    '#dmdl-pk .fx .o em,#dmdl-pk .fx .n em{display:block;font-style:normal;font-size:11px;color:#a9adb5;letter-spacing:.06em;text-transform:uppercase}',
+    '#dmdl-pk .fx .n{color:' + P.ok + ';flex:1;min-width:0;text-align:right}',
+    '#dmdl-pk .fx .ar{color:#a9adb5}',
+    '#dmdl-pk .nt{padding:10px 12px;font-size:12px;color:#a9adb5;line-height:1.4}',
+    '#dmdl-pk .ft button.go{background:' + P.red + ';border-color:' + P.red + ';color:#fff;margin-left:8px}'
   ,'.dmdl-sw{margin-left:8px;border:1px solid #3a343b;background:#1b191c;color:' + P.silver + ';border-radius:5px;padding:1px 8px;font:600 11px/18px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;vertical-align:middle}',
     '.dmdl-sw:hover{border-color:' + P.amber + ';color:' + P.amber + '}',
     '#dmdl-pk-bd{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}',
@@ -165,7 +175,7 @@
   // ---- sticky status bar ----
   var bar = document.createElement('div');
   bar.id = 'dmdl-lu-bar';
-  bar.innerHTML = '<span class="pill" id="dmdl-lu-pill"></span><span class="cnt" id="dmdl-lu-cnt"></span><span class="nl" id="dmdl-lu-next"></span><span class="nl" id="dmdl-lu-proj"></span><button type="button" id="dmdl-lu-go">Submit lineup</button>';
+  bar.innerHTML = '<span class="pill" id="dmdl-lu-pill"></span><span class="cnt" id="dmdl-lu-cnt"></span><span class="nl" id="dmdl-lu-next"></span><span class="nl" id="dmdl-lu-proj"></span><button type="button" id="dmdl-lu-fix" class="alt">Fix lineup</button><button type="button" id="dmdl-lu-go">Submit lineup</button>';
   tbl.parentNode.insertBefore(bar, tbl);
 
   function update() {
@@ -271,6 +281,105 @@
       pa.parentNode.insertBefore(b, pa.nextSibling);
     });
   });
+
+  // ---- Fix lineup: bench Out / IR / Suspended / bye starters, fill from the best eligible bench player, show a diff first ----
+  var byeIdx = -1, week = 0;
+  if (header) [].forEach.call(header.cells, function (c, i) { if (/^Bye/i.test(c.textContent.trim())) byeIdx = i; });
+  var wm = document.body.textContent.match(/Lineup\s+for\s+Week\s+(\d+)/i);
+  if (wm) week = +wm[1];
+  function problem(r) {
+    var inj = injIdx > -1 && r.tr.cells[injIdx] ? r.tr.cells[injIdx].textContent.trim() : '';
+    var bye = byeIdx > -1 && r.tr.cells[byeIdx] ? parseInt(r.tr.cells[byeIdx].textContent, 10) : NaN;
+    if (week && bye === week) return 'Bye week';
+    if (/^(O|OUT|IR|SUS)$/i.test(inj)) return inj.toUpperCase() === 'IR' ? 'IR' : (/SUS/i.test(inj) ? 'Suspended' : 'Out');
+    return '';
+  }
+  function projOf(r) { var v = projIdx > -1 && r.tr.cells[projIdx] ? parseFloat(r.tr.cells[projIdx].textContent) : NaN; return isNaN(v) ? 0 : v; }
+  function planFix() {
+    var changes = [], notes = [], used = [], state = new Map();
+    groups.forEach(function (g) { g.rows.forEach(function (r) { state.set(r, r.cb.checked); }); });
+    function best(g) {
+      var c = g.rows.filter(function (x) { return !state.get(x) && ok(x) && !problem(x) && used.indexOf(x) < 0; });
+      c.sort(function (a, b) { return projOf(b) - projOf(a); });
+      return c[0] || null;
+    }
+    groups.forEach(function (g) {
+      g.rows.forEach(function (r) {
+        if (!state.get(r)) return;
+        var why = problem(r);
+        if (!why) return;
+        if (!ok(r)) { notes.push(info(r).name + ' is ' + why.toLowerCase() + ' but locked, so it cannot be changed.'); return; }
+        var rep = best(g);
+        if (!rep) { notes.push('No eligible ' + g.pos + ' to replace ' + info(r).name + ' (' + why.toLowerCase() + ').'); return; }
+        state.set(r, false); state.set(rep, true); used.push(rep);
+        changes.push({ out: r, inn: rep, why: why });
+      });
+    });
+    function counts() { var n = 0, per = groups.map(function (g) { var k = g.rows.filter(function (x) { return state.get(x); }).length; n += k; return k; }); return { n: n, per: per }; }
+    var guard = 30;
+    while (total && guard--) {
+      var c = counts();
+      if (c.n >= total) break;
+      var pick = null, pg = null;
+      groups.forEach(function (g, gi) {
+        var need = c.per[gi] < g.min, room = c.per[gi] < g.max;
+        if (!room) return;
+        var cand = best(g);
+        if (!cand) return;
+        var score = (need ? 1000 : 0) + projOf(cand);
+        if (!pick || score > pick.score) { pick = { cand: cand, score: score }; pg = g; }
+      });
+      if (!pick) { notes.push('Could not fill every starter slot with an eligible player.'); break; }
+      state.set(pick.cand, true); used.push(pick.cand);
+      changes.push({ out: null, inn: pick.cand, why: 'Open slot' });
+    }
+    return { changes: changes, notes: notes };
+  }
+  function showFix() {
+    var plan = planFix();
+    closePicker();
+    var bd = document.createElement('div');
+    bd.id = 'dmdl-pk-bd';
+    var h = '<div id="dmdl-pk" role="dialog" aria-modal="true"><div class="hd"><small>Fix lineup</small><b>' + (plan.changes.length ? plan.changes.length + ' change' + (plan.changes.length > 1 ? 's' : '') + ' to review' : 'Nothing to fix') + '</b></div><div class="ls">';
+    plan.changes.forEach(function (c) {
+      var a = c.out ? info(c.out) : null, b = info(c.inn);
+      h += '<div class="fx"><span class="o">' + (a ? a.name.replace(/</g, '') + '<em>' + c.why + ' \u00b7 ' + a.team + ' ' + a.pos + '</em>' : 'Empty slot<em>Open</em>') + '</span><span class="ar">\u2192</span><span class="n">' + b.name.replace(/</g, '') + '<em>' + b.team + ' ' + b.pos + (b.proj !== null ? ' \u00b7 proj ' + b.proj.toFixed(2) : '') + '</em></span></div>';
+    });
+    if (!plan.changes.length) h += '<div class="none">No Out, IR, suspended or bye starters. Your lineup looks fine.</div>';
+    plan.notes.forEach(function (n) { h += '<div class="nt">' + n.replace(/</g, '') + '</div>'; });
+    h += '<div class="nt">Questionable and doubtful players are not moved. Nothing is saved until you press Submit lineup.</div></div><div class="ft"><button type="button" id="dmdl-pk-x">Cancel</button>' + (plan.changes.length ? '<button type="button" class="go" id="dmdl-pk-ok">Apply</button>' : '') + '</div></div>';
+    bd.innerHTML = h;
+    bd.addEventListener('click', function (e) {
+      if (e.target === bd || e.target.id === 'dmdl-pk-x') { closePicker(); return; }
+      if (e.target.id === 'dmdl-pk-ok') {
+        plan.changes.forEach(function (c) { if (c.out) setBox(c.out, false); setBox(c.inn, true); });
+        closePicker();
+        update();
+      }
+    });
+    document.body.appendChild(bd);
+    document.addEventListener('keydown', onKey);
+  }
+  document.getElementById('dmdl-lu-fix').addEventListener('click', showFix);
+
+  // ---- tie-breaker note in the bar ----
+  var tbSel = document.querySelector('select[name^="TIEBREAKER"]');
+  if (tbSel) {
+    var tbn = (tbSel.options[tbSel.selectedIndex] || {}).text || '';
+    var tbLocked = false;
+    groups.forEach(function (g) { g.rows.forEach(function (r) { var pa = r.tr.querySelector('a[class*="position_"]'); if (pa && r.locked && tbn && pa.textContent.replace(/\*/g, '').trim() === tbn.trim()) tbLocked = true; }); });
+    var tbc = document.createElement('div');
+    tbc.className = 'tbc';
+    function tbUpdate() {
+      var t = (tbSel.options[tbSel.selectedIndex] || {}).text || '';
+      var lk = false;
+      groups.forEach(function (g) { g.rows.forEach(function (r) { var pa = r.tr.querySelector('a[class*="position_"]'); if (pa && r.locked && pa.textContent.replace(/\*/g, '').trim() === t.trim()) lk = true; }); });
+      tbc.innerHTML = 'Tie-breaker <b>' + t.replace(/</g, '') + '</b>' + (lk ? ' \u00b7 game already played, MFL allows it' : '');
+    }
+    tbSel.addEventListener('change', tbUpdate);
+    tbUpdate();
+    bar.appendChild(tbc);
+  }
 
   update();
   nextLock();
