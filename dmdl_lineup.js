@@ -53,6 +53,15 @@
     '#dmdl-pk .fx .ar{color:#a9adb5}',
     '#dmdl-pk .nt{padding:10px 12px;font-size:12px;color:#a9adb5;line-height:1.4}',
     '#dmdl-pk .ft button.go{background:' + P.red + ';border-color:' + P.red + ';color:#fff;margin-left:8px}'
+  ,'#dmdl-lu-dock{display:none}',
+    '@media(max-width:600px){#dmdl-lu-bar{position:static}',
+    '#body_lineup table.report tr>:nth-child(6),#body_lineup table.report tr>:nth-child(7),#body_lineup table.report tr>:nth-child(8),#body_lineup table.report tr>:nth-child(9),#body_lineup table.report tr>:nth-child(11),#body_lineup table.report tr>:nth-child(12),#body_lineup table.report tr>:nth-child(13){display:none}',
+    '#body_lineup table.report td,#body_lineup table.report th{padding-left:4px!important;padding-right:4px!important}',
+    '#body_lineup{padding-bottom:72px}',
+    '#dmdl-lu-dock{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;background:' + P.panel + ';border-top:2px solid ' + P.red + ';padding:10px 12px;font-family:Oswald,sans-serif}',
+    '#dmdl-lu-dock .pill{display:inline-block;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid ' + P.okLine + ';background:' + P.okBg + ';color:' + P.ok + ';min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#dmdl-lu-dock .pill.bad{border-color:' + P.amber + ';background:#2a1d08;color:' + P.amber + '}',
+    '#dmdl-lu-dock button{flex:none;border:1px solid ' + P.red + ';background:' + P.red + ';color:#fff;border-radius:8px;padding:10px 16px;font:600 14px Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase}}'
   ,'.dmdl-sw{margin-left:8px;border:1px solid #3a343b;background:#1b191c;color:' + P.silver + ';border-radius:5px;padding:1px 8px;font:600 11px/18px Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;vertical-align:middle}',
     '.dmdl-sw:hover{border-color:' + P.amber + ';color:' + P.amber + '}',
     '#dmdl-pk-bd{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center}',
@@ -177,6 +186,10 @@
   bar.id = 'dmdl-lu-bar';
   bar.innerHTML = '<span class="pill" id="dmdl-lu-pill"></span><span class="cnt" id="dmdl-lu-cnt"></span><span class="nl" id="dmdl-lu-next"></span><span class="nl" id="dmdl-lu-proj"></span><button type="button" id="dmdl-lu-copy" class="alt">Copy last week</button><button type="button" id="dmdl-lu-fix" class="alt">Fix lineup</button><button type="button" id="dmdl-lu-go">Submit lineup</button>';
   tbl.parentNode.insertBefore(bar, tbl);
+  var dock = document.createElement('div');
+  dock.id = 'dmdl-lu-dock';
+  dock.innerHTML = '<span class="pill" id="dmdl-lu-dpill"></span><button type="button" id="dmdl-lu-dgo">Submit</button>';
+  document.body.appendChild(dock);
 
   function update() {
     var picked = 0, proj = 0, bad = [], cnt = '';
@@ -200,6 +213,8 @@
     good = !bad.length;
     pill.className = 'pill' + (good ? '' : ' bad');
     pill.textContent = good ? '\u2713 ' + picked + (total ? ' of ' + total : '') + ' starters \u00b7 lineup OK' : picked + (total ? ' of ' + total : '') + ' starters \u00b7 ' + bad[0];
+    var dp = document.getElementById('dmdl-lu-dpill');
+    if (dp) { dp.className = pill.className; dp.textContent = pill.textContent; }
     document.getElementById('dmdl-lu-cnt').innerHTML = cnt;
     document.getElementById('dmdl-lu-proj').innerHTML = 'Projected<b>' + proj.toFixed(2) + '</b>';
   }
@@ -417,6 +432,7 @@
     bar.appendChild(tbc);
   }
 
+  document.getElementById('dmdl-lu-dgo').addEventListener('click', function () { document.getElementById('dmdl-lu-go').click(); });
   update();
   nextLock();
   setInterval(nextLock, 30000);
