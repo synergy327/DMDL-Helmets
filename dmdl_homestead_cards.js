@@ -77,7 +77,7 @@
     try { var c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return Promise.resolve(c.d); } catch (e) {}
     function go(n) {
       return fetch(url, { credentials: 'include' }).then(function (r) {
-        if (r.status === 429 && n < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return go(n + 1); });
+        if (r.status === 429 && n < 6) return new Promise(function (ok) { setTimeout(ok, 2500 * (n + 1)); }).then(function () { return go(n + 1); });
         if (!r.ok) throw new Error('http ' + r.status);
         return r.json();
       });
@@ -288,7 +288,11 @@
       });
       h += '</table>';
       el.innerHTML = h;
-    }).catch(function () { el.innerHTML = '<h3>My roster</h3><div class="sm">Could not load your roster.</div>'; });
+    }).catch(function () {
+      el.innerHTML = '<h3>My roster</h3><div class="sm">MFL is busy right now. <a href="#" class="rt-retry" style="color:#f6a73c">Try again</a></div>';
+      var a = el.querySelector('.rt-retry');
+      if (a) a.onclick = function (e) { e.preventDefault(); var n = rosterCard(me); el.parentNode.replaceChild(n, el); };
+    });
     return el;
   }
 
