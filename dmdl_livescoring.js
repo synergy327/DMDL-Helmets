@@ -80,7 +80,7 @@
     }
   }
 
-  // The signed-in owner's matchup goes first, and opens once if nothing is open yet.
+  // The signed-in owner's matchup goes first, and opens once after MFL draws its default one.
   // Skips quietly for a commissioner who is not acting as an owner (franchise id 0000).
   var opened = false;
   function mine() {
@@ -95,7 +95,7 @@
     }
     if (!mineChip || !first) return;
     if (mineChip !== first && mineChip.parentNode === first.parentNode) first.parentNode.insertBefore(mineChip, first);
-    if (!opened && !document.querySelector('#roster_away tr.ls_starters')) {
+    if (!opened && document.querySelector('#roster_away tr.ls_starters')) {
       opened = true;
       mineChip.click();
     }
