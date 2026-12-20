@@ -57,7 +57,13 @@
       fetch(base + 'futureDraftPicks', { credentials: 'include' }).then(function (r) { return r.json(); }),
       fetch(base + 'league', { credentials: 'include' }).then(function (r) { return r.json(); }),
       tradesFor(year),
-      tradesFor(String(parseInt(year, 10) - 1))
+      tradesFor(String(parseInt(year, 10) - 1)),
+      // Team order: the league's Custom Franchise Order, as the Rosters page lists it. Falls back to the export order if that page can't be read.
+      fetch('/' + year + '/options?L=' + lid + '&O=07', { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (h) {
+        var seen = {}, ids = [];
+        (h.match(/franchise_\d{4}/g) || []).forEach(function (x) { var id = x.slice(10); if (!seen[id]) { seen[id] = 1; ids.push(id); } });
+        return ids;
+      }).catch(function () { return []; })
     ]).then(function (res) {
       var fdp = res[0].futureDraftPicks;
       var teams = [].concat(res[1].league.franchises.franchise);
@@ -68,6 +74,8 @@
         names[t.id] = CITY[t.id] || (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0]);
         order.push(t.id);
       });
+      var custom = (res[4] || []).filter(function (id) { return names[id]; });
+      if (custom.length === order.length) { order = custom; }
       var held = {}, slots = {}, holder = {};
       [].concat(fdp.franchise || []).forEach(function (f) {
         [].concat(f.futureDraftPick || []).forEach(function (p) {
