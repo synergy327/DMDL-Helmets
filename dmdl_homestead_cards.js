@@ -33,7 +33,20 @@
     '#dmdl-hs .vs .t.r{text-align:right}',
     '#dmdl-hs .vs .t.lead b{color:' + P.amber + '}',
     '#dmdl-hs .vs .x{color:' + P.mute + ';font-size:12px;letter-spacing:.1em}',
-    '@media(max-width:800px){#dmdl-hs{grid-template-columns:minmax(0,1fr)}}'
+    '#dmdl-hs table.rt{width:100%;border-collapse:collapse}',
+    '#dmdl-hs table.rt th{font:600 11px Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:' + P.mute + ';text-align:right;padding:6px 8px;border-bottom:1px solid ' + P.line + ';background:none}',
+    '#dmdl-hs table.rt th:first-child,#dmdl-hs table.rt td.pl{text-align:left}',
+    '#dmdl-hs table.rt td{padding:6px 8px;border-bottom:1px solid #1f1c20;text-align:right;font-size:15px;background:none}',
+    '#dmdl-hs table.rt tr.gh td{text-align:left;padding:12px 8px 6px;font:600 12px Oswald,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:' + P.amber + ';border-bottom:1px solid ' + P.line + '}',
+    '#dmdl-hs td.pl{display:flex;align-items:center;gap:10px}',
+    '#dmdl-hs img.hs{width:44px;height:32px;object-fit:cover;border-radius:6px;background:#e6e8ec;flex:none}',
+    '#dmdl-hs .pn{display:flex;flex-direction:column;min-width:0}',
+    '#dmdl-hs .pn a{color:' + P.white + ';text-decoration:none;font-weight:600}',
+    '#dmdl-hs .pn a:hover{color:' + P.amber + '}',
+    '#dmdl-hs .pn .tm{font-size:11px;letter-spacing:.08em;color:' + P.mute + '}',
+    '#dmdl-hs .inj{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:' + P.amber + ';border:1px solid ' + P.amber + ';border-radius:4px;padding:0 4px}',
+    '#dmdl-hs td.pj{color:' + P.amber + ';font-weight:600}',
+    '@media(max-width:800px){#dmdl-hs{grid-template-columns:minmax(0,1fr)}#dmdl-hs .hs-s{display:none}}'
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'dmdl-hs-css';
@@ -105,13 +118,20 @@
     if (!groups.length) return null;
     if (header) [].forEach.call(header.cells, function (c, i) { var x = c.textContent.trim(); if (/^Proj/i.test(x)) projIdx = i; if (/^Inj/i.test(x)) injIdx = i; if (/^Bye/i.test(x)) byeIdx = i; });
     var wm = doc.body.textContent.match(/Lineup\s+for\s+Week\s+(\d+)/i), week = wm ? +wm[1] : 0;
-    var picked = 0, proj = 0, bad = [], outs = [], locked = 0, kicks = [];
+    var picked = 0, proj = 0, bad = [], outs = [], locked = 0, kicks = [], starters = {}, info = {};
     groups.forEach(function (g) {
       var n = 0;
       g.rows.forEach(function (r) {
         var tds = r.tr.querySelectorAll('td'), isLocked = !!(tds[0] && /\*/.test(tds[0].textContent));
         var k = tds[1] ? kick(tds[1].textContent) : null;
         if (k && !isLocked) kicks.push(k);
+        (function () {
+          var pj = projIdx > -1 && r.tr.cells[projIdx] ? parseFloat(r.tr.cells[projIdx].textContent) : NaN;
+          var ij = injIdx > -1 && r.tr.cells[injIdx] ? r.tr.cells[injIdx].textContent.trim() : '';
+          var by = byeIdx > -1 && r.tr.cells[byeIdx] ? parseInt(r.tr.cells[byeIdx].textContent, 10) : NaN;
+          info[r.cb.value] = { proj: pj, inj: ij, bye: by };
+          if (r.cb.checked) starters[r.cb.value] = 1;
+        })();
         if (!r.cb.checked) return;
         n++;
         if (isLocked) locked++;
@@ -128,15 +148,20 @@
     if (total && picked < total) bad.unshift('pick ' + (total - picked) + ' more starter' + (total - picked > 1 ? 's' : ''));
     if (total && picked > total) bad.unshift('too many starters');
     kicks.sort(function (a, b) { return a.at - b.at; });
-    return { picked: picked, total: total, proj: proj, bad: bad, outs: outs, locked: locked, kicks: kicks, week: week };
+    return { picked: picked, total: total, proj: proj, bad: bad, outs: outs, locked: locked, kicks: kicks, week: week, starters: starters, info: info };
+  }
+
+  var lineupP = null;
+  function getLineup(me) {
+    if (!lineupP) lineupP = fetch('/' + year + '/lineup?LEAGUE_ID=' + lid + '&FRANCHISE=' + me.id + '&SELECT=Select+Franchise', { credentials: 'include' }).then(function (r) { return r.text(); }).then(readLineup);
+    return lineupP;
   }
 
   function weekCard(me) {
     var el = card('My week', '<div class="sm">Loading your lineup</div>');
     var base = '/' + year + '/lineup?LEAGUE_ID=' + lid + '&FRANCHISE=' + me.id + '&SELECT=Select+Franchise';
     var link = navLink('Submit Lineup') || base;
-    fetch(base, { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (html) {
-      var d = readLineup(html);
+    getLineup(me).then(function (d) {
       if (!d) { el.innerHTML = '<h3>My week</h3><div class="sm">Could not read the lineup page.</div><a class="btn" href="' + link + '">Open Submit Lineup</a>'; return; }
       function paint() {
         var good = !d.bad.length && !d.outs.length, n = nowPT(), nx = null;
@@ -193,11 +218,50 @@
     return el;
   }
 
+
+  function rosterCard(me) {
+    var el = card('My roster', '<div class="sm">Loading your roster</div>');
+    el.style.gridColumn = '1 / -1';
+    var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
+    function get(q) { return fetch(base + q, { credentials: 'include' }).then(function (r) { return r.json(); }); }
+    Promise.all([get('rosters&FRANCHISE=' + me.id), get('players&DETAILS=1'), getLineup(me).catch(function () { return null; }), get('playerScores&W=YTD')]).then(function (res) {
+      var rp = [].concat((res[0].rosters && res[0].rosters.franchise && res[0].rosters.franchise.player) || []);
+      var pm = {}; [].concat((res[1].players && res[1].players.player) || []).forEach(function (p) { pm[p.id] = p; });
+      var lu = res[2], ytd = {}; [].concat((res[3].playerScores && res[3].playerScores.playerScore) || []).forEach(function (x) { ytd[x.id] = parseFloat(x.score); });
+      var ORDER = { QB: 1, RB: 2, WR: 3, TE: 4, PK: 5, Def: 6 };
+      var G = { S: [], B: [], I: [], T: [] };
+      rp.forEach(function (r) {
+        var p = pm[r.id] || {}, o = { id: r.id, name: decode(p.name || r.id), pos: p.position || '', team: p.team || '', espn: p.espn_id };
+        var li = lu && lu.info[r.id] || {};
+        o.proj = li.proj; o.inj = li.inj || ''; o.bye = li.bye; o.ytd = ytd[r.id];
+        if (r.status === 'INJURED_RESERVE') G.I.push(o); else if (r.status === 'TAXI_SQUAD') G.T.push(o); else if (lu && lu.starters[r.id]) G.S.push(o); else G.B.push(o);
+      });
+      Object.keys(G).forEach(function (k) { G[k].sort(function (a, b) { return (ORDER[a.pos] || 9) - (ORDER[b.pos] || 9) || (isNaN(b.proj) ? -1 : b.proj) - (isNaN(a.proj) ? -1 : a.proj); }); });
+      function nm(n) { var m = n.split(', '); return m.length === 2 ? m[1] + ' ' + m[0] : n; }
+      function row(o) {
+        var img = o.espn ? 'https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/' + esc(o.espn) + '.png&w=96&h=70' : '/player_photos_2014/' + esc(o.id) + '_thumb.jpg';
+        var inj = o.inj ? '<span class="inj">' + esc(o.inj) + '</span>' : '';
+        return '<tr><td class="pl"><img class="hs" src="' + img + '" onerror="this.onerror=null;this.src=\'/player_photos_2014/' + esc(o.id) + '_thumb.jpg\'" alt=""><span class="pn"><a href="/' + year + '/player?L=' + lid + '&P=' + esc(o.id) + '">' + esc(nm(o.name)) + '</a>' + inj + '<span class="tm">' + esc(o.team) + ' ' + esc(o.pos) + '</span></span></td>' +
+          '<td class="hs-s">' + (isNaN(o.bye) ? '-' : o.bye) + '</td><td class="hs-s">' + (o.ytd == null || isNaN(o.ytd) ? '-' : o.ytd.toFixed(1)) + '</td><td class="pj">' + (o.proj == null || isNaN(o.proj) ? '-' : o.proj.toFixed(2)) + '</td></tr>';
+      }
+      var h = '<h3>My roster</h3><table class="rt"><tr><th>Player</th><th class="hs-s">Bye</th><th class="hs-s">Season</th><th>Proj</th></tr>';
+      [['S', 'Starters'], ['B', 'Bench'], ['I', 'Injured reserve'], ['T', 'Taxi squad']].forEach(function (g) {
+        if (!G[g[0]].length) return;
+        h += '<tr class="gh"><td colspan="4">' + g[1] + ' \u00b7 ' + G[g[0]].length + '</td></tr>';
+        G[g[0]].forEach(function (o) { h += row(o); });
+      });
+      h += '</table>';
+      el.innerHTML = h;
+    }).catch(function () { el.innerHTML = '<h3>My roster</h3><div class="sm">Could not load your roster.</div>'; });
+    return el;
+  }
+
   // The list of cards, in order. Add, move or remove one here.
   var CARDS = [
     function (ctx) { return weekCard(ctx.me); },
     function (ctx) { return matchupCard(ctx.me, ctx.names); },
-    function () { return actionsCard(); }
+    function () { return actionsCard(); },
+    function (ctx) { return rosterCard(ctx.me); }
   ];
 
   function start() {
