@@ -111,14 +111,16 @@
       });
       h += '</table>';
     }
-    h += '<div class="note">Free agents only, ranked by this week\u2019s projection. Players whose game has started are left out.</div>';
+    h += '<div class="note">' + (data.allLocked ? 'Free agent adds are locked in this league right now, so this is a preview of who would be available.' : 'Free agents only, ranked by this week\u2019s projection. Players whose game has started are left out.') + '</div>';
     card.innerHTML = h;
     [].forEach.call(card.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { cur = b.getAttribute('data-p'); draw(); }; });
   }
 
   Promise.all([get('freeAgents'), get('projectedScores'), get('players'), get('playerScores&W=YTD')]).then(function (res) {
-    var fa = {}, locked = 0;
-    [].concat((res[0].freeAgents && res[0].freeAgents.leagueUnit && res[0].freeAgents.leagueUnit.player) || []).forEach(function (p) { if (p.status === 'locked') locked++; else fa[p.id] = 1; });
+    var fa = {}, locked = 0, total = 0, list = [].concat((res[0].freeAgents && res[0].freeAgents.leagueUnit && res[0].freeAgents.leagueUnit.player) || []);
+    list.forEach(function (p) { total++; if (p.status === 'locked') locked++; });
+    var allLocked = total > 0 && locked === total;
+    list.forEach(function (p) { if (allLocked || p.status !== 'locked') fa[p.id] = 1; });
     var ps = res[1].projectedScores || {}, proj = {};
     [].concat(ps.playerScore || []).forEach(function (p) { proj[p.id] = parseFloat(p.score) || 0; });
     var info = {};
@@ -133,7 +135,7 @@
       by[pl.position].push({ id: id, name: decode(pl.name), team: pl.team, proj: proj[id], ytd: isNaN(ytd[id]) ? null : ytd[id] });
     });
     POS.forEach(function (p) { by[p].sort(function (a, b) { return b.proj - a.proj; }); });
-    data = { by: by, week: ps.week, locked: locked };
+    data = { by: by, week: ps.week, locked: locked, allLocked: allLocked };
     draw();
   }).catch(function () { card.innerHTML = '<h3>Best available this week</h3><div class="note">Could not load free agents. Use the Free agent listing button above.</div>'; });
 })();
