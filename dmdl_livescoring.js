@@ -31,7 +31,10 @@
     '#body_ajax_ls .dm-dots i.l{background:#f6a73c;border-color:#f6a73c}',
     '#body_ajax_ls .dm-dots b{display:block;font:600 10px/1.4 Oswald,sans-serif;letter-spacing:1px;color:#8a8d93;text-transform:uppercase;margin-top:3px}',
     '#dm-pos{background:#141214;border:1px solid #2a282c;padding:8px 14px;font-family:Oswald,sans-serif;color:#e6e8ec}',
-    '#dm-pos h4{margin:0 0 6px;text-align:center;font:600 11px/1 Oswald,sans-serif;letter-spacing:2px;color:#8a8d93;text-transform:uppercase}',
+    '#dm-pos .t{position:relative;margin:0 0 6px;text-align:center;font:600 11px/22px Oswald,sans-serif;letter-spacing:2px;color:#8a8d93;text-transform:uppercase}',
+    '#dm-pos .sw{position:absolute;right:0;top:0}',
+    '#dm-pos .sw button{font:600 10px/1 Oswald,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#8a8d93;background:#0b0a0b;border:1px solid #2a282c;padding:5px 9px;margin-left:-1px;cursor:pointer}',
+    '#dm-pos .sw button.on{color:#f2f2f2;background:#c8102e;border-color:#c8102e}',
     '#dm-pos .pr{display:flex;align-items:center;height:20px}',
     '#dm-pos .pr span{width:56px;text-align:center;font-size:12px;letter-spacing:1px;color:#8a8d93}',
     '#dm-pos .pr .a,#dm-pos .pr .h{flex:1;display:flex;align-items:center;font-size:13px}',
@@ -122,11 +125,14 @@
   }
 
   // ---- stage 3 ----
-  function starterRows(sel) {
-    var out = [], rows = document.querySelectorAll(sel + ' tr.ls_starters');
+  var mode = 'starters'; // 'starters' | 'bench' | 'all' (points-by-position switch)
+  function starterRows(sel, forceMode) {
+    var m = forceMode || 'starters';
+    var pick = m === 'all' ? 'tr.ls_starters, ' + sel + ' tr.ls_nonstarters' : (m === 'bench' ? 'tr.ls_nonstarters' : 'tr.ls_starters');
+    var out = [], rows = document.querySelectorAll(sel + ' ' + pick);
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i], pts = r.querySelector('[class*="pfpts_"]');
-      if (!pts || !r.cells[0]) continue;
+      if (!pts || !r.cells[0] || /td-totals-row/.test(r.className)) continue;
       var cell = r.cells[0].cloneNode(true), junk = cell.querySelectorAll('div.ls_player_stats,img,a');
       for (var j = 0; j < junk.length; j++) junk[j].parentNode.removeChild(junk[j]);
       var m = (cell.textContent || '').match(/\b(QB|RB|WR|TE|PK|K|DEF|DL|LB|DB)\b/);
@@ -143,7 +149,7 @@
     var sides = [['#roster_away', 'LS_AwayTeamRecord'], ['#roster_home', 'LS_HomeTeamRecord']];
     for (var i = 0; i < sides.length; i++) {
       var host = document.getElementById(sides[i][1]);
-      var rows = starterRows(sides[i][0]);
+      var rows = starterRows(sides[i][0], 'starters');
       if (!host || !rows.length) continue;
       var box = host.querySelector('.dm-dots');
       if (!box) { box = document.createElement('span'); box.className = 'dm-dots'; host.appendChild(box); }
@@ -160,7 +166,7 @@
   // Points by position, head to head, under the big score.
   function posbars() {
     var top = document.getElementById('LS_TopTableHolder');
-    var a = starterRows('#roster_away'), b = starterRows('#roster_home');
+    var a = starterRows('#roster_away', mode), b = starterRows('#roster_home', mode);
     var box = document.getElementById('dm-pos');
     if (!top || !top.parentNode || top.parentNode.tagName !== 'TR' || !a.length || !b.length) { if (box) box.parentNode.style.display = 'none'; return; }
     if (!box) {
@@ -170,6 +176,13 @@
       box = td;
     }
     box.parentNode.style.display = '';
+    if (!box.getAttribute('data-bound')) {
+      box.setAttribute('data-bound', '1');
+      box.addEventListener('click', function (ev) {
+        var b = ev.target;
+        if (b && b.getAttribute && b.getAttribute('data-m')) { mode = b.getAttribute('data-m'); posbars(); }
+      });
+    }
     var order = ['QB', 'RB', 'WR', 'TE', 'PK', 'K', 'DEF'], tot = {}, seen = {};
     function add(rows, side) {
       for (var i = 0; i < rows.length; i++) {
@@ -184,7 +197,9 @@
     var mx = 1, keys = [];
     for (var i = 0; i < order.length; i++) if (seen[order[i]] && order[i] !== 'K') keys.push(order[i]);
     for (var j = 0; j < keys.length; j++) mx = Math.max(mx, tot[keys[j]].a, tot[keys[j]].h);
-    var h = '<h4>Points by position</h4>';
+    var labels = { starters: 'Starters', bench: 'Bench', all: 'All' }, sw = '';
+    for (var key in labels) sw += '<button type="button" data-m="' + key + '"' + (key === mode ? ' class="on"' : '') + '>' + labels[key] + '</button>';
+    var h = '<div class="t">Points by position<span class="sw">' + sw + '</span></div>';
     for (var q = 0; q < keys.length; q++) {
       var t = tot[keys[q]], wa = Math.max(0, t.a) / mx * 100, wh = Math.max(0, t.h) / mx * 100;
       h += '<div class="pr"><div class="a"><em class="' + (t.a > t.h ? 'w' : '') + '">' + t.a.toFixed(1) + '</em><u style="width:' + wa.toFixed(1) + '%"></u></div><span>' + keys[q] + '</span><div class="h"><u style="width:' + wh.toFixed(1) + '%"></u><em class="' + (t.h > t.a ? 'w' : '') + '">' + t.h.toFixed(1) + '</em></div></div>';
