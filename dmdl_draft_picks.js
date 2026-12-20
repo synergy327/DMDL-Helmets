@@ -14,6 +14,10 @@
     '#dmdl-picks th,#dmdl-picks td{text-align:center;padding:6px 6px}',
     '#dmdl-picks th{white-space:nowrap}',
     '#dmdl-picks .dp-tip{cursor:help}',
+    '#dmdl-picks .dp-tip span{text-decoration:underline dotted;text-underline-offset:3px}',
+    '#dmdl-picks-pop{position:fixed;z-index:99999;display:none;max-width:300px;padding:10px 12px;background:#141214;border:1px solid #c8102e;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.6);color:#e6e8ec;font-size:13px;line-height:1.45;white-space:pre-line;pointer-events:none;text-align:left}',
+    '#dmdl-picks-pop b{display:block;color:#c9ccd1;font-weight:500;letter-spacing:.6px;text-transform:uppercase;font-size:11px;margin-bottom:4px}',
+    '#dmdl-picks-pop i{font-style:normal;color:#f6a73c}',
     '#dmdl-picks th.dp-team,#dmdl-picks td.dp-team{text-align:left;font-weight:600}',
     '#dmdl-picks th.dp-year{border-left:2px solid #c8102e}',
     '#dmdl-picks td.dp-first{border-left:2px solid #c8102e}',
@@ -117,14 +121,14 @@
       function chainOf(orig, c) { return chain[orig + '|' + c[0] + '-' + c[1]]; }
       function chainHtml(orig, c) {
         var k = chainOf(orig, c);
-        return k && k.path.length > 2 ? '<span class="dp-chain">' + k.path.map(function (x) { return esc(names[x] || x); }).join(' \u2192 ') + '</span>' : '';
+        return '';
       }
       function tipAttr(orig, c) {
         var k = chainOf(orig, c);
         if (!k) return '';
-        var lines = ['Pick history (oldest first)', 'Original owner: ' + (names[k.path[0]] || k.path[0])];
+        var lines = ['Original owner: ' + (names[k.path[0]] || k.path[0])];
         for (var i = 1; i < k.path.length; i++) { lines.push(when(k.when[i - 1]) + ': to ' + (names[k.path[i]] || k.path[i])); }
-        return ' class="dp-item dp-tip" title="' + esc(lines.join('\n')) + '"';
+        return ' class="dp-item dp-tip" data-tip="' + esc(lines.join('\n')) + '"';
       }
 
       var cols = Object.keys(slots).map(function (k) { return slots[k]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
@@ -163,8 +167,29 @@
         });
         body += '</tr>';
       });
+      var pop = document.getElementById('dmdl-picks-pop');
+      if (!pop) { pop = document.createElement('div'); pop.id = 'dmdl-picks-pop'; document.body.appendChild(pop); }
+      function showTip(el, x, y) {
+        pop.innerHTML = '<b>Pick history</b>';
+        var lines = el.getAttribute('data-tip').split('\n');
+        lines.forEach(function (ln, i) {
+          var d = document.createElement('div');
+          var cut = ln.indexOf(': ');
+          if (i > 0 && cut > 0) { var a = document.createElement('i'); a.textContent = ln.slice(0, cut); d.appendChild(a); d.appendChild(document.createTextNode(ln.slice(cut))); } else { d.textContent = ln; }
+          pop.appendChild(d);
+        });
+        pop.style.display = 'block';
+        var w = pop.offsetWidth, h = pop.offsetHeight;
+        pop.style.left = Math.max(6, Math.min(x + 14, window.innerWidth - w - 6)) + 'px';
+        pop.style.top = Math.max(6, Math.min(y + 14, window.innerHeight - h - 6)) + 'px';
+      }
+      function hideTip() { pop.style.display = 'none'; }
+      mount.addEventListener('mousemove', function (e) { var t = e.target.closest && e.target.closest('.dp-tip'); if (t) { showTip(t, e.clientX, e.clientY); } else { hideTip(); } });
+      mount.addEventListener('mouseleave', hideTip);
+      mount.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.dp-tip'); if (t) { showTip(t, e.clientX, e.clientY); } else { hideTip(); } });
+      window.addEventListener('scroll', hideTip, true);
       mount.innerHTML = '<div class="dp-wrap"><table class="report"><caption>DRAFT PICKS</caption><thead>' + h1 + h2 + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
-        '<div class="dp-note">Gray: the team still has its own pick. Amber: a pick the team got from another team (shown as "From" and the original owner). Italic: the team traded its own pick away (shown as "Traded to" and who has it now). A small line under a pick that changed hands more than once shows its path, oldest trade first. Hover over any traded pick to see every owner and the trade dates.</div>';
+        '<div class="dp-note">Gray: the team still has its own pick. Amber: a pick the team got from another team (shown as "From" and the original owner). Italic: the team traded its own pick away (shown as "Traded to" and who has it now). Picks with a dotted underline have a history: hover (or tap) one to see the original owner and each trade with its date, oldest first.</div>';
     }).catch(function () {
       mount.innerHTML = '<div class="dp-err">Could not load draft picks right now. Try refreshing the page.</div>';
     });
