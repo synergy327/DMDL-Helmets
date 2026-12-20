@@ -30,7 +30,7 @@
     '#body_ajax_ls .dm-dots i.d{background:#8a8d93}',
     '#body_ajax_ls .dm-dots i.l{background:#f6a73c;border-color:#f6a73c}',
     '#body_ajax_ls .dm-dots b{display:block;font:600 10px/1.4 Oswald,sans-serif;letter-spacing:1px;color:#8a8d93;text-transform:uppercase;margin-top:3px}',
-    '#dm-pos{background:#141214;border:1px solid #2a282c;margin:8px 0;padding:8px 14px;font-family:Oswald,sans-serif;color:#e6e8ec}',
+    '#dm-pos{background:#141214;border:1px solid #2a282c;padding:8px 14px;font-family:Oswald,sans-serif;color:#e6e8ec}',
     '#dm-pos h4{margin:0 0 6px;text-align:center;font:600 11px/1 Oswald,sans-serif;letter-spacing:2px;color:#8a8d93;text-transform:uppercase}',
     '#dm-pos .pr{display:flex;align-items:center;height:20px}',
     '#dm-pos .pr span{width:56px;text-align:center;font-size:12px;letter-spacing:1px;color:#8a8d93}',
@@ -162,9 +162,14 @@
     var top = document.getElementById('LS_TopTableHolder');
     var a = starterRows('#roster_away'), b = starterRows('#roster_home');
     var box = document.getElementById('dm-pos');
-    if (!top || !a.length || !b.length) { if (box) box.style.display = 'none'; return; }
-    if (!box) { box = document.createElement('div'); box.id = 'dm-pos'; top.parentNode.insertBefore(box, top.nextSibling); }
-    box.style.display = '';
+    if (!top || !top.parentNode || top.parentNode.tagName !== 'TR' || !a.length || !b.length) { if (box) box.parentNode.style.display = 'none'; return; }
+    if (!box) {
+      var tr = document.createElement('tr'), td = document.createElement('td');
+      td.id = 'dm-pos'; td.colSpan = top.parentNode.cells.length || 1; tr.appendChild(td);
+      top.parentNode.parentNode.insertBefore(tr, top.parentNode.nextSibling);
+      box = td;
+    }
+    box.parentNode.style.display = '';
     var order = ['QB', 'RB', 'WR', 'TE', 'PK', 'K', 'DEF'], tot = {}, seen = {};
     function add(rows, side) {
       for (var i = 0; i < rows.length; i++) {
