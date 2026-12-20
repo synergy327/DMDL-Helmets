@@ -49,8 +49,8 @@
 
   var flags = null, timer = null;
 
-  function getJSON(type, extra) {
-    var url = '/' + year + '/export?TYPE=' + type + '&L=' + league + (extra || '') + '&JSON=1';
+  function getJSON(type, extra, yr) {
+    var url = '/' + (yr || year) + '/export?TYPE=' + type + '&L=' + league + (extra || '') + '&JSON=1';
     return fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); });
   }
   function arr(x) { return x === undefined || x === null ? [] : [].concat(x); }
@@ -65,12 +65,20 @@
       return Promise.all([
         getJSON('playerScores', '&W=YTD&YEAR=' + year + '&PLAYERS=' + ids.join(',')),
         getJSON('players', '&DETAILS=1&PLAYERS=' + ids.join(',')),
-        getJSON('league')
+        getJSON('league'),
+        getJSON('playerScores', '&W=YTD&YEAR=' + (year - 1) + '&PLAYERS=' + ids.join(','), year - 1).catch(function () { return {}; })
       ]).then(function (res) {
         var team = {};
         arr(res[2].league && res[2].league.franchises && res[2].league.franchises.franchise).forEach(function (f) { team[f.id] = f.name; });
         var score = {}, draft = {}, name = {};
-        arr(res[0].playerScores && res[0].playerScores.playerScore).forEach(function (p) { score[p.id] = parseFloat(p.score) || 0; });
+        var total = 0;
+        arr(res[0].playerScores && res[0].playerScores.playerScore).forEach(function (p) { score[p.id] = parseFloat(p.score) || 0; total += score[p.id]; });
+        // Offseason: the new year has no scores yet, so use last season's totals for the 150 test.
+        // That keeps a Week 17 crossing flagged until he is promoted in February.
+        if (total === 0) {
+          score = {};
+          arr(res[3].playerScores && res[3].playerScores.playerScore).forEach(function (p) { score[p.id] = parseFloat(p.score) || 0; });
+        }
         arr(res[1].players && res[1].players.player).forEach(function (p) { draft[p.id] = parseInt(p.draft_year, 10) || 0; name[p.id] = p.name; });
         flags = {};
         ids.forEach(function (id) {
