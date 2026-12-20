@@ -42,7 +42,15 @@
     '#dm-pos .pr .a em,#dm-pos .pr .h em{font-style:normal;width:46px;text-align:center}',
     '#dm-pos .pr .a u,#dm-pos .pr .h u{display:block;height:9px;background:#c8102e;border-radius:2px;min-width:0;text-decoration:none}',
     '#dm-pos .pr .h u{background:#c9ccd1}',
-    '#dm-pos .pr .w{color:#f2f2f2;font-weight:700}'
+    '#dm-pos .pr .w{color:#f2f2f2;font-weight:700}',
+    '#dm-pos .lc{margin-top:8px;padding-top:6px;border-top:1px solid #2a282c;text-align:center;font:500 11px/1.4 Oswald,sans-serif;letter-spacing:1px;color:#8a8d93;text-transform:uppercase}',
+    '#dm-pos .lc b{color:#f6a73c;font-weight:600}',
+    '@keyframes dmflash{0%{background:rgba(246,167,60,.85);color:#0b0a0b}100%{background:rgba(246,167,60,0)}}',
+    '#body_ajax_ls .dm-flash{animation:dmflash 2.4s ease-out 1;border-radius:3px}',
+    '#body_ajax_ls tr.ls_has_ball td.ls_game_info{box-shadow:inset 3px 0 0 #f6a73c}',
+    '#body_ajax_ls tr.ls_in_redzone td.ls_game_info{box-shadow:inset 3px 0 0 #ff3b30;background:rgba(200,16,46,.16)}',
+    '#body_ajax_ls tr.ls_in_redzone td.ls_game_info div.ls_redzone::after{content:"RED ZONE";display:block;margin-top:2px;font:700 9px/1.2 Oswald,sans-serif;letter-spacing:1.5px;color:#ff3b30}',
+    '#body_ajax_ls tr.ls_has_ball:not(.ls_in_redzone) td.ls_game_info div.ls_withposs::after{content:"BALL";display:block;margin-top:2px;font:700 9px/1.2 Oswald,sans-serif;letter-spacing:1.5px;color:#f6a73c}'
   ].join('\n');
   var st = document.createElement('style');
   st.id = 'dmdl-livescoring-css';
@@ -137,7 +145,8 @@
       for (var j = 0; j < junk.length; j++) junk[j].parentNode.removeChild(junk[j]);
       var m = (cell.textContent || '').match(/\b(QB|RB|WR|TE|PK|K|DEF|DL|LB|DB)\b/);
       var st = r.className.match(/ls_gameis_(\w+)/);
-      out.push({ pos: m ? m[1] : '', pts: parseFloat(pts.textContent) || 0, state: st ? st[1] : '' });
+      var sv = st ? st[1] : (/\bls_gameinprogress\b/.test(r.className) ? 'prog' : '');
+      out.push({ pos: m ? m[1] : '', pts: parseFloat(pts.textContent) || 0, state: sv });
     }
     return out;
   }
@@ -204,13 +213,40 @@
       var t = tot[keys[q]], wa = Math.max(0, t.a) / mx * 100, wh = Math.max(0, t.h) / mx * 100;
       h += '<div class="pr"><div class="a"><em class="' + (t.a > t.h ? 'w' : '') + '">' + t.a.toFixed(1) + '</em><u style="width:' + wa.toFixed(1) + '%"></u></div><span>' + keys[q] + '</span><div class="h"><u style="width:' + wh.toFixed(1) + '%"></u><em class="' + (t.h > t.a ? 'w' : '') + '">' + t.h.toFixed(1) + '</em></div></div>';
     }
+    if (lastChange) h += '<div class="lc">Last change <b>' + lastChange.who.replace(/</g, '') + ' ' + (lastChange.d >= 0 ? '+' : '') + lastChange.d.toFixed(2).replace(/0$/, '') + '</b> at ' + lastChange.at + '</div>';
     put(box, h);
+  }
+
+  // Amber flash on changed numbers, and a last-change line (kept in memory for this visit).
+  var prev = {}, lastChange = null, primed = false;
+  function clock() { var d = new Date(), h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  function flash(el) { el.classList.remove('dm-flash'); void el.offsetWidth; el.classList.add('dm-flash'); }
+  function track() {
+    var sides = ['#roster_away', '#roster_home'], seen = 0;
+    for (var i = 0; i < sides.length; i++) {
+      var cells = document.querySelectorAll(sides[i] + ' tr [class*="pfpts_"]');
+      for (var j = 0; j < cells.length; j++) {
+        var el = cells[j], m = el.className.match(/pfpts_(\d+)/), row = el.closest('tr');
+        if (!m || !row || /td-totals-row/.test(row.className)) continue;
+        var key = sides[i] + m[1], v = parseFloat(el.textContent);
+        if (isNaN(v)) continue;
+        seen++;
+        if (primed && prev[key] !== undefined && prev[key] !== v) {
+          flash(el);
+          var a = row.cells[0] && row.cells[0].querySelector('a'), d = v - prev[key];
+          lastChange = { who: a ? a.textContent.trim() : 'Player', d: d, at: clock() };
+        }
+        prev[key] = v;
+      }
+    }
+    if (seen) primed = true;
   }
 
   function run() {
     try { chips(); } catch (e) {}
     try { statlines(); } catch (e) {}
     try { mine(); } catch (e) {}
+    try { track(); } catch (e) {}
     try { dots(); } catch (e) {}
     try { posbars(); } catch (e) {}
     try { photos(); } catch (e) {}
