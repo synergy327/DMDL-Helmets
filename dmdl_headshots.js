@@ -22,7 +22,7 @@
   var USE_LOGOS = true;
   var LOGO_URL = 'https://synergy327.github.io/DMDL-Helmets/dmdl_nfl_{code}.png';
   var LOGO_CODES = ' ari atl bal buf car chi cin cle dal den det gbp hou ind jac kcc lac lar lvr mia min nep nos nyg nyj phi pit sea sfo tbb ten was ';
-  P.chip = '#f2f2f2'; // light chip behind logos so dark ones (Jets, Giants, Colts, Titans, Cowboys) stay visible
+  P.chip = P.backdrop; // logo chip uses the same color as the headshot backdrop, so one value controls both (dark logos stay visible)
 
   var css = [
     '.dmdl-hs{box-sizing:border-box;width:45px;height:45px;border-radius:50%;border:2px solid ' + P.red + ';vertical-align:middle;margin-right:10px;object-fit:cover;object-position:50% 12%;background:' + P.backdrop + '}',
