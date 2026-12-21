@@ -281,11 +281,11 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
 #rulebanner #custom-reports .mobile-wrap{margin:10px 0 !important;}
 
 /* Live Scoring page (moved here from the Updated Scoreboard message) */
-/* Big scoreboard team icons: same size as the standings page (270x90) */
+/* Big scoreboard team icons: same size as the standings page (261x98, matches Icons Setup and the icon files) */
 #LS_TopTableHolder .franchiseicon {
   padding: 0 !important;
-  width: 270px !important;
-  height: 90px !important;
+  width: 261px !important;
+  height: 98px !important;
   max-width: none !important;
   max-height: none !important;
 }
