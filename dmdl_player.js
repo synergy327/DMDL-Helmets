@@ -124,6 +124,7 @@
     // --- name, position, team from the page heading "Allen, Josh BUF QB:Profile"
     var head = txt(h3).split(':')[0].trim();
     var hm = head.match(/^(.+?),\s*(.+?)\s+([A-Z]{2,3}|FA)\s+([A-Z]{2,4})$/);
+    if (!hm || /^DEF$/i.test(hm[4])) return; // team defenses are not scored in DMDL: leave MFL's page alone
     var last = hm ? hm[1] : head, first = hm ? hm[2] : '', team = hm ? hm[3] : '', pos = hm ? hm[4] : '';
 
     // --- bio and status panels as label -> value
