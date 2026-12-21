@@ -90,6 +90,7 @@
       pic = im ? im.getAttribute('src') : '';
       var body = box.cloneNode(true);
       var bh = body.querySelector('h1,h2,h3,h4'); if (bh) bh.remove();
+      var bi = body.querySelector('img:not(.franchiseicon)'); if (bi) bi.remove(); // the cover picture is not repeated below
       teaser = (body.textContent || '').replace(/\s+/g, ' ').trim();
       if (teaser.length > 260) teaser = teaser.slice(0, 257).replace(/\s+\S*$/, '') + '...';
       fullHtml = body.innerHTML;
