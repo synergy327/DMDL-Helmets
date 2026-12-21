@@ -51,10 +51,11 @@
   }).then(function (res) {
     var d = new DOMParser().parseFromString(res.h, 'text/html');
     var tbl = [].slice.call(d.querySelectorAll('table.report')).filter(function (t) { return /Topic/i.test(txt(t.querySelector('th'))) && /Poster/i.test(t.textContent); })[0];
-    if (!tbl) throw new Error('no table');
-    var heads = [].slice.call(tbl.querySelectorAll('th')).map(txt);
+    // No table but a normal board page (it mentions the board) means an empty board; anything else hides the card.
+    if (!tbl && !/message board/i.test(d.body.textContent)) throw new Error('no board');
+    var heads = tbl ? [].slice.call(tbl.querySelectorAll('th')).map(txt) : [];
     var iT = 0, iP = heads.indexOf('Poster'), iN = heads.indexOf('Posts'), iL = heads.indexOf('Last Post');
-    var rows = [].slice.call(tbl.querySelectorAll('tr')).filter(function (tr) { return tr.querySelector('td'); }).map(function (tr) {
+    var rows = (tbl ? [].slice.call(tbl.querySelectorAll('tr')) : []).filter(function (tr) { return tr.querySelector('td'); }).map(function (tr) {
       var c = tr.children, a = c[iT] && c[iT].querySelector('a');
       if (!a) return null;
       var href = '';
