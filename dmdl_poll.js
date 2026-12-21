@@ -70,7 +70,7 @@
       var open = boxText.match(/Open Until\s+(.*?)(?:\s+Franchises Who|\s*$)/i);
       var closed = /Closed\s+\w{3}\s/i.test(boxText) && !open;
       if (!q || closed || !open) return;
-      var poll = { id: id, q: q, until: open[1].replace(/\s+\d+:\d+:\d+/, function (t) { return t.replace(/:\d+$/, ''); }).trim(), choices: [], results: [], total: 0, notVoted: [], form: null };
+      var poll = { id: id, q: q, until: open[1].replace(/\s+\d+:\d+:\d+/, function (t) { return t.replace(/:\d+$/, ''); }).trim(), choices: [], results: [], total: 0, notVoted: '', allVoted: false, form: null };
       var radios = [].slice.call(tbl.querySelectorAll('input[type=radio],input[type=checkbox]'));
       if (radios.length) {
         poll.multi = radios[0].type === 'checkbox';
@@ -88,7 +88,7 @@
         if (!poll.total) poll.total = poll.results.reduce(function (a, r) { return a + r.n; }, 0);
       }
       var nv = boxText.match(/Franchises Who Have Not Yet Voted In This Poll:\s*(.*?)(?:Back To Top|$)/i);
-      if (nv && nv[1] && !/^All Franchises Have Voted/i.test(nv[1].trim())) poll.notVoted = nv[1].trim();
+      if (nv && nv[1]) { if (/^All Franchises Have Voted/i.test(nv[1].trim())) poll.allVoted = true; else poll.notVoted = nv[1].trim(); }
       out.push(poll);
     });
     return out;
@@ -100,7 +100,7 @@
       var pct = p.total ? Math.round(r.n * 100 / p.total) : 0;
       return '<div class="rr' + (max && r.n === max ? ' win' : '') + '"><i style="width:' + pct + '%"></i><span>' + esc(r.label) + '</span><span>' + r.n + (p.total ? ' \u00b7 ' + pct + '%' : '') + '</span></div>';
     }).join('') + '</div>' +
-      '<div class="nv">' + p.total + ' vote' + (p.total === 1 ? '' : 's') + (p.notVoted ? ' \u00b7 Still to vote: <b>' + esc(p.notVoted) + '</b>' : ' \u00b7 Everyone has voted') + '</div>';
+      '<div class="nv">' + p.total + ' vote' + (p.total === 1 ? '' : 's') + (p.notVoted ? ' \u00b7 Still to vote: <b>' + esc(p.notVoted) + '</b>' : (p.allVoted ? ' \u00b7 Everyone has voted' : '')) + '</div>';
   }
 
   function render(polls) {
