@@ -70,7 +70,7 @@
       { label: 'Points allowed', names: ['Points Allowed - By Position'] }
     ]) +
     group('Talk', [
-      { label: 'Official board', names: ['Message Board'], pri: 1 },
+      { label: 'Bulletin board', names: ['Message Board'], pri: 1 },
       { label: 'GroupMe', url: 'https://groupme.com/join_group/57617310/yGhgFxmK', pri: 1 },
       { label: 'Email the league', names: ['Email to Entire League'] },
       { label: 'Email commissioner', names: ['Email to Commissioner'] }
