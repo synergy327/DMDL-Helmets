@@ -58,6 +58,19 @@
     '#dmdl-hs .sg{margin:10px 0}',
     '#dmdl-hs .sg .t{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:' + P.mute + ';margin-bottom:4px}',
     '#dmdl-hs .sg .t em{font-style:normal;color:' + P.white + '}',
+    '#dmdl-hs .wq{display:grid;gap:3px;margin-top:8px}',
+    '#dmdl-hs .wq div{display:flex;gap:8px;align-items:center;padding:4px 8px;border-radius:6px;font-size:14px;color:' + P.silver + '}',
+    '#dmdl-hs .wq div b{flex:none;width:22px;color:' + P.mute + ';font-weight:600}',
+    '#dmdl-hs .wq div.me{background:#2a1a1e;border:1px solid ' + P.red + ';color:' + P.white + '}',
+    '#dmdl-hs .wq div.me b{color:' + P.amber + '}',
+    '#dmdl-hs .pk{display:grid;gap:6px;font-size:14px}',
+    '#dmdl-hs .pk .y{display:flex;gap:10px;align-items:baseline}',
+    '#dmdl-hs .pk .y b{flex:none;width:38px;color:' + P.amber + ';font-weight:600}',
+    '#dmdl-hs .pk .y span{color:' + P.silver + '}',
+    '#dmdl-hs .pk .y em{font-style:normal;color:' + P.mute + ';font-size:12px}',
+    '#dmdl-hs .lkc{display:grid;gap:6px}',
+    '#dmdl-hs .lkc a{display:block;border:1px solid #3a343b;background:#1b191c;color:' + P.white + ';border-radius:8px;padding:9px 12px;font:600 13px Oswald,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}',
+    '#dmdl-hs .lkc a:hover{border-color:' + P.amber + ';color:' + P.amber + '}',
     '#dmdl-hs .bar{position:relative;height:8px;background:#1f1c20;border-radius:4px}',
     '#dmdl-hs .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:' + P.amber + '}',
     '#dmdl-hs .bar i.up{background:' + P.ok + '}',
@@ -388,11 +401,71 @@
     return el;
   }
 
+  // ---- Waiver queue: waiver order (leagueStandings) plus my pending claims ----
+  function waiverCard(me) {
+    var el = card('Waiver queue', '<div class="sm">Loading waivers</div>');
+    el.classList.add('wqc');
+    var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
+    Promise.all([api(base + 'leagueStandings', 'leagueStandings'), api(base + 'pendingWaivers&FRANCHISE=' + me.id, 'pendingWaivers&FRANCHISE=' + me.id).catch(function () { return null; })]).then(function (res) {
+      var fr = [].concat((res[0].leagueStandings && res[0].leagueStandings.franchise) || []).filter(function (f) { return f.ww; });
+      fr.sort(function (a, b) { return (+a.ww) - (+b.ww); });
+      var pw = res[1] && res[1].pendingWaivers, n = 0;
+      if (pw) Object.keys(pw).forEach(function (k) { n += [].concat(pw[k] || []).length; });
+      var mine = fr.filter(function (f) { return f.id === me.id; })[0];
+      var h = '<h3>Waiver queue</h3>';
+      if (mine) h += '<div class="big">#' + esc(mine.ww) + '<span class="sm" style="margin-left:8px">of ' + fr.length + (+mine.ww === 1 ? ' \u00b7 you pick first' : '') + '</span></div>';
+      h += '<div class="sm" style="margin-top:4px">' + (n ? n + ' pending claim' + (n > 1 ? 's' : '') : 'No pending claims') + (n ? '' : '') + '</div>';
+      h += '<div class="wq">' + fr.map(function (f) { return '<div' + (f.id === me.id ? ' class="me"' : '') + '><b>' + esc(f.ww) + '</b>' + esc(decode(f.fname || f.id)) + '</div>'; }).join('') + '</div>';
+      var wl = navLink('Add/Drops');
+      if (wl) h += '<a class="btn" style="margin-top:10px" href="' + wl + '">Make a claim</a>';
+      el.innerHTML = h;
+    }).catch(function () { el.innerHTML = '<h3>Waiver queue</h3><div class="sm">Could not load waivers.</div>'; });
+    return el;
+  }
+
+  // ---- My draft picks: future picks I hold (futureDraftPicks) ----
+  function picksCard(me) {
+    var el = card('My draft picks', '<div class="sm">Loading picks</div>');
+    var base = '/' + year + '/export?L=' + lid + '&JSON=1&TYPE=';
+    Promise.all([api(base + 'futureDraftPicks&FRANCHISE=' + me.id, 'futureDraftPicks&FRANCHISE=' + me.id), getMe()]).then(function (res) {
+      var f = [].concat((res[0].futureDraftPicks && res[0].futureDraftPicks.franchise) || [])[0] || {}, names = res[1].names || {};
+      var list = [].concat(f.futureDraftPick || []), by = {};
+      list.forEach(function (p) { (by[p.year] = by[p.year] || []).push(p); });
+      var years = Object.keys(by).sort();
+      if (!years.length) { el.innerHTML = '<h3>My draft picks</h3><div class="sm">No future picks found.</div>'; return; }
+      var h = '<h3>My draft picks</h3><div class="pk">';
+      years.forEach(function (y) {
+        by[y].sort(function (a, b) { return (+a.round) - (+b.round); });
+        var own = [], got = [];
+        by[y].forEach(function (p) { if (p.originalPickFor === me.id) own.push('R' + p.round); else got.push('R' + p.round + ' (' + esc(names[p.originalPickFor] || p.originalPickFor) + ')'); });
+        h += '<div class="y"><b>' + esc(y) + '</b><span>' + (own.length ? own.join(', ') : 'No own picks') + (got.length ? '<br><em>Acquired: ' + got.join(', ') + '</em>' : '') + '</span></div>';
+      });
+      h += '</div>';
+      var dl = navLink('Future Draft Picks');
+      if (dl) h += '<a class="btn" style="margin-top:10px" href="' + dl + '">All future picks</a>';
+      el.innerHTML = h;
+    }).catch(function () { el.innerHTML = '<h3>My draft picks</h3><div class="sm">Could not load picks.</div>'; });
+    return el;
+  }
+
+  // ---- League links: the links from the League Links module (LeagueSafe dues, etc.), read from the page ----
+  function linksCard() {
+    var box = document.getElementById('league_links');
+    if (!box) return null;
+    var links = [].filter.call(box.querySelectorAll('a[href]'), function (a) { return a.textContent.trim() && !/^javascript|^#/i.test(a.getAttribute('href')); });
+    if (!links.length) return null;
+    var h = '<div class="lkc">' + links.map(function (a) { return '<a href="' + esc(a.getAttribute('href')) + '"' + (/^https?:/i.test(a.getAttribute('href')) && a.hostname !== location.hostname ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(a.textContent.trim()) + '</a>'; }).join('') + '</div>';
+    return card('League links', h);
+  }
+
   function sideCol(me) {
     var d = document.createElement('div');
     d.className = 'side';
     d.appendChild(alertsCard(me));
     d.appendChild(strengthCard(me));
+    d.appendChild(waiverCard(me));
+    d.appendChild(picksCard(me));
+    var lc = linksCard(); if (lc) d.appendChild(lc);
     return d;
   }
 
