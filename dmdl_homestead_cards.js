@@ -264,6 +264,7 @@
     var ob = '/' + year + '/options?L=' + lid + '&O=';
     h += '<a href="' + ob + '133">Trade Bait</a>';
     if (me && me.id) h += '<a href="' + ob + '202&FID=' + esc(me.id) + '">Trophy Case</a>';
+    h += '<a href="' + ob + '123" style="grid-column:span 2">League Calendar</a>';
     h += '</div>';
     return card('Quick actions', h);
   }
