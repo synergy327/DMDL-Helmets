@@ -132,7 +132,7 @@
     owned = owned.replace(/\s*\(.*\)/, '');
 
     // --- owner / status chip
-    var ownerName = '', stCode = '', isFA = /free agent/i.test(leagueStatus);
+    var ownerName = '', stCode = '', isFA = /^FA\b|free agent/i.test(leagueStatus), faLocked = /locked/i.test(leagueStatus);
     var sm = leagueStatus.match(/^(.+?)\s+-\s+(S|NS|IR|TS|TAXI|[A-Z]{1,5})(\b|$)/);
     if (sm && !isFA) { ownerName = sm[1].trim(); stCode = sm[2]; }
     else if (!isFA && leagueStatus) ownerName = leagueStatus.replace(/\s*-\s*Trade.*$/i, '').trim();
@@ -186,7 +186,7 @@
     if (tl) { var fm = tl.getAttribute('href').match(/FRANCHISE=(\d{4})(?:,(\d{4}))?/); if (fm) fid = fm[2] || fm[1]; }
     var chips = '';
     function chip(t, c) { chips += '<span class="dmdl-chip ' + (c || '') + '" data-k="' + esc(t) + '">' + esc(t) + '</span>'; }
-    if (isFA) chip('Free Agent', 'amb');
+    if (isFA) { chip('Free Agent', 'amb'); if (faLocked) chip('Locked'); }
     else if (stCode === 'S') chip('Starter', 'ok');
     else if (stCode === 'NS') chip('Bench');
     else if (stCode === 'IR') chip('Injured reserve', 'red');
