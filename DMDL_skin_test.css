@@ -384,3 +384,9 @@ table#league_reminders li:before{content:"";position:absolute;left:2px;top:.62em
 table#league_reminders a{color:#f6a73c!important;text-decoration:underline;text-underline-offset:2px}
 table#league_reminders a:hover{color:#ffd08a!important}
 @media (max-width:800px){table#league_reminders th{padding:8px 12px 2px!important}table#league_reminders td{padding:0 12px 7px!important}table#league_reminders li{font-size:13.5px}}
+
+/* ---- Main tab cleanup (home page, Main tab only): shorter module title bars and smaller team icons in Standings and Owner Activity.
+   Standings went from about 1570 px tall to about 1040 px. Rollback: delete this block. ---- */
+#tabcontent0 #welcome caption,#tabcontent0 #trades caption,#tabcontent0 #owner_activity caption,#tabcontent0 #standings caption,#tabcontent0 #transactions caption{padding:8px 16px!important;line-height:1.15!important;font-size:16px!important}
+#tabcontent0 #standings img.franchiseicon{width:150px!important;height:56px!important}
+#tabcontent0 #owner_activity img.franchiseicon{width:130px!important;height:49px!important}
