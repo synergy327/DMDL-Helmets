@@ -274,8 +274,14 @@
     return out;
   }
 
+  // Build the data from whatever is already saved in this browser, with no calls to MFL (for tests and offline looks)
+  function cachedData() {
+    var snap = exportCache();
+    return build(snap.seasons);
+  }
+
   var api = window.DMDLHistory = {
-    version: VER, state: state, data: null, load: load, refresh: refresh, exportCache: exportCache,
+    version: VER, state: state, data: null, load: load, refresh: refresh, exportCache: exportCache, cachedData: cachedData,
     onProgress: function (f) { listeners.push(f); },
     ownerKey: ownerKey
   };
