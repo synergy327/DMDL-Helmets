@@ -1,7 +1,10 @@
 /* DMDL history core: shared data layer for the Historical Records tab.
-   Reads MFL's own exports for every past season (league IDs come from the league export's
+   Reads MFL's own exports for every season (league IDs come from the league export's
    history list, so renamed or re-created leagues are handled), keeps only what the records need,
-   caches finished seasons in the browser for good, and builds one list of games keyed by OWNER.
+   and builds one list of games keyed by OWNER.
+   Where seasons come from, in order: the browser cache, then our saved history file
+   (window.DMDL_HISTORY_SNAPSHOT, a JSON file we own), then MFL live. MFL limits how fast
+   we can ask, so a season pulled live is saved in pieces and the run pauses and resumes by itself.
    Nothing here draws anything. Other scripts read window.DMDLHistory.
    Personal fields in the franchise export (phone, email, etc.) are never read into the data. */
 (function () {
@@ -11,16 +14,21 @@
   window.__dmdlHistoryCore = true;
 
   var VER = 'v1';
-  var PACE_MS = 550;                 // gap between MFL calls (MFL answers 429 if hammered; it slows itself further after a 429)
-  var CURRENT_TTL = 10 * 60 * 1000;  // current season is re-read after 10 minutes
-  var OWNER_ALIASES = {};            // example: { 'mike roge': 'mike rogers' }  (fix typos in old owner names here)
+  var PACE_MS = 800;                 // gap between MFL calls
+  var PAUSE_MS = 5 * 60 * 1000;      // wait this long when MFL says slow down, then pick up where we stopped
+  var CURRENT_TTL = 10 * 60 * 1000;  // the current season is re-read after 10 minutes
+  // Owner name fixes: lowercase letters and spaces only. Left side is merged into the right side.
+  var OWNER_ALIASES = {
+    'jad keileh': 'george keileh',                          // Jad helped run George's team; the team is George's
+    'ryan daddino and bobby jensen': 'bobby jensen'         // 2017 co-owner entry on Bobby's franchise
+  };
 
   var path = location.pathname, search = location.search;
   var cy = +(path.match(/^\/(\d{4})\//) || [])[1] || new Date().getFullYear();
   var cl = window.DMDL_HISTORY_LEAGUE ||
     (search.match(/[?&]L=(\d+)/) || path.match(/\/home\/(\d+)/) || [])[1] || '';
 
-  var state = { state: 'idle', done: 0, total: 0, msg: '' };
+  var state = { state: 'idle', done: 0, total: 0, msg: '', pauses: 0 };
   var listeners = [];
   function note(msg) { state.msg = msg; listeners.forEach(function (f) { try { f(state); } catch (e) {} }); }
 
@@ -30,24 +38,25 @@
   function arr(x) { return x == null ? [] : Array.isArray(x) ? x : [x]; }
   function num(x) { var n = parseFloat(x); return isNaN(n) ? 0 : n; }
 
+  // One MFL call. A 429 (slow down) is retried twice after a short wait, then raised as RATE so the run can pause.
   async function exp(year, L, type, extra) {
     var url = '/' + year + '/export?TYPE=' + type + '&L=' + L + (extra || '') + '&JSON=1';
     var lastErr = null;
-    for (var t = 0; t < 8; t++) {
+    for (var t = 0; t < 4; t++) {
       await pace();
       try {
         var r = await fetch(url, { credentials: 'include' });
         if (r.status === 429) {
-          PACE_MS = Math.min(PACE_MS + 150, 1500);   // MFL says slow down: stay slower for the rest of the run
-          lastErr = new Error('HTTP 429');
-          await sleep(3000 * (t + 1));
-          continue;
+          var e429 = new Error('MFL asked us to slow down (429)'); e429.rate = true; lastErr = e429;
+          if (t < 2) { await sleep(20000); continue; }
+          throw e429;
         }
         if (!r.ok) throw new Error('HTTP ' + r.status);
         var j = await r.json();
         if (j && j.error) throw new Error('MFL: ' + (j.error.$t || j.error));
         return j;
       } catch (e) {
+        if (e.rate) throw e;
         lastErr = e;
         await sleep(800 * (t + 1));
       }
@@ -56,57 +65,64 @@
   }
 
   function cacheKey(y, L) { return 'dmdl_hist_' + VER + '_' + y + '_' + L; }
-  function readCache(y, L) {
+  function readCache(y, L, part) {
     try {
-      var c = JSON.parse(localStorage.getItem(cacheKey(y, L)) || 'null');
+      var c = JSON.parse(localStorage.getItem(cacheKey(y, L) + (part ? '_part' : '')) || 'null');
       if (!c) return null;
-      if (y >= cy && Date.now() - c.t > CURRENT_TTL) return null;
+      if (!part && y >= cy && Date.now() - c.t > CURRENT_TTL) return null;
       return c.s;
     } catch (e) { return null; }
   }
-  function writeCache(y, L, s) {
-    try { localStorage.setItem(cacheKey(y, L), JSON.stringify({ t: Date.now(), s: s })); } catch (e) {}
+  function writeCache(y, L, s, part) {
+    try { localStorage.setItem(cacheKey(y, L) + (part ? '_part' : ''), JSON.stringify({ t: Date.now(), s: s })); } catch (e) {}
   }
+  function dropPart(y, L) { try { localStorage.removeItem(cacheKey(y, L) + '_part'); } catch (e) {} }
 
-  async function loadSeason(year, L) {
-    var hit = readCache(year, L);
-    if (hit) return hit;
-    var lj = (await exp(year, L, 'league')).league;
-    var fr = {};
-    arr(lj.franchises && lj.franchises.franchise).forEach(function (f) {
-      // only these fields are kept
-      fr[f.id] = { id: f.id, team: f.name || '', owner: f.owner_name || '', icon: f.icon || '', logo: f.logo || '' };
-    });
-    var endWeek = parseInt(lj.endWeek, 10) || 17;
-    var lastReg = parseInt(lj.lastRegularSeasonWeek, 10) || 14;
-    var season = {
-      year: year, league: L, name: lj.name || '', endWeek: endWeek, lastReg: lastReg,
-      franchises: fr, games: [], byes: [], brackets: []
-    };
+  // Pull one season from MFL. Progress is saved after every week, so a pause loses nothing.
+  async function pullSeason(year, L) {
+    var season = readCache(year, L, true);
+    if (!season) {
+      var lj = (await exp(year, L, 'league')).league;
+      var fr = {};
+      arr(lj.franchises && lj.franchises.franchise).forEach(function (f) {
+        // only these fields are kept
+        fr[f.id] = { id: f.id, team: f.name || '', owner: f.owner_name || '', icon: f.icon || '', logo: f.logo || '' };
+      });
+      season = {
+        year: year, league: L, name: lj.name || '',
+        endWeek: parseInt(lj.endWeek, 10) || 17, lastReg: parseInt(lj.lastRegularSeasonWeek, 10) || 14,
+        franchises: fr, games: [], byes: [], brackets: [], nextWeek: 1, bracketsDone: false
+      };
+      writeCache(year, L, season, true);
+    }
 
     // weekly results (compact rows: week, a, aScore, aResult, aOpt, b, bScore, bResult, bOpt)
-    for (var w = 1; w <= endWeek; w++) {
+    var stop = false;
+    for (var w = season.nextWeek; w <= season.endWeek && !stop; w++) {
       var wr = (await exp(year, L, 'weeklyResults', '&W=' + w)).weeklyResults;
-      var ms = arr(wr && wr.matchup);
-      var played = false;
-      ms.forEach(function (m) {
+      var played = false, rows = [], byes = [];
+      arr(wr && wr.matchup).forEach(function (m) {
         var f = arr(m.franchise);
         if (f.some(function (x) { return x.result === 'W' || x.result === 'L' || x.result === 'T'; })) played = true;
         if (f.length === 2) {
-          season.games.push([w, f[0].id, num(f[0].score), f[0].result || '', num(f[0].opt_pts),
-                                f[1].id, num(f[1].score), f[1].result || '', num(f[1].opt_pts)]);
+          rows.push([w, f[0].id, num(f[0].score), f[0].result || '', num(f[0].opt_pts),
+                        f[1].id, num(f[1].score), f[1].result || '', num(f[1].opt_pts)]);
         } else if (f.length === 1) {
-          season.byes.push([w, f[0].id, num(f[0].score)]);
+          byes.push([w, f[0].id, num(f[0].score)]);
         }
       });
-      if (!played && year >= cy) break;   // current season: stop at the first unplayed week
+      if (!played && year >= cy) { stop = true; break; }   // current season: stop at the first unplayed week
+      season.games = season.games.concat(rows);
+      season.byes = season.byes.concat(byes);
+      season.nextWeek = w + 1;
+      writeCache(year, L, season, true);
     }
 
     // playoff brackets (who was in them, who won)
-    try {
+    if (!season.bracketsDone) {
       var pb = (await exp(year, L, 'playoffBrackets')).playoffBrackets;
       var list = arr(pb && pb.playoffBracket);
-      for (var i = 0; i < list.length; i++) {
+      for (var i = season.brackets.length; i < list.length; i++) {
         var b = list[i];
         var det = (await exp(year, L, 'playoffBracket', '&BRACKET_ID=' + b.id)).playoffBracket;
         var rounds = arr(det && det.playoffRound).map(function (rd) {
@@ -119,11 +135,40 @@
           };
         });
         season.brackets.push({ id: b.id, name: b.name || '', title: b.bracketWinnerTitle || '', teams: parseInt(b.teamsInvolved, 10) || 0, rounds: rounds });
+        writeCache(year, L, season, true);
       }
-    } catch (e) { season.bracketError = String(e.message || e); }
+      season.bracketsDone = true;
+    }
 
+    delete season.nextWeek; delete season.bracketsDone;
     writeCache(year, L, season);
+    dropPart(year, L);
     return season;
+  }
+
+  // Seasons we already saved in our own history file (optional)
+  var snapshot = null;
+  async function loadSnapshot() {
+    var url = window.DMDL_HISTORY_SNAPSHOT;
+    if (!url || snapshot) return snapshot;
+    try {
+      var r = await fetch(url, { cache: 'no-cache' });
+      if (r.ok) snapshot = await r.json();
+    } catch (e) {}
+    return snapshot;
+  }
+  function fromSnapshot(year) {
+    if (!snapshot || year >= cy) return null;      // the current season is always read live
+    var s = (snapshot.seasons || []).filter(function (x) { return x.year === year; })[0];
+    return s || null;
+  }
+
+  async function getSeason(year, L) {
+    var c = readCache(year, L, false);
+    if (c) return c;
+    var s = fromSnapshot(year);
+    if (s) return s;
+    return pullSeason(year, L);
   }
 
   function ownerKey(name) {
@@ -135,20 +180,18 @@
     var data = { seasons: {}, years: [], owners: {}, games: [], errors: [] };
     seasons.forEach(function (s) {
       if (s.error) { data.errors.push(s.year + ': ' + s.error); return; }
-      data.seasons[s.year] = s;
-      data.years.push(s.year);
+      data.seasons[s.year] = s; data.years.push(s.year);
+    });
+    data.years.sort(function (a, b) { return a - b; });
+    data.years.forEach(function (y) {
+      var s = data.seasons[y];
       Object.keys(s.franchises).forEach(function (id) {
         var f = s.franchises[id];
         f.ownerKey = ownerKey(f.owner);
         var o = data.owners[f.ownerKey] || (data.owners[f.ownerKey] = { key: f.ownerKey, display: f.owner, seasons: [] });
-        o.display = f.owner || o.display;          // latest season wins (years are processed in order)
-        o.seasons.push({ y: s.year, f: id, team: f.team, icon: f.icon, logo: f.logo });
+        if (!OWNER_ALIASES[String(f.owner || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim()]) o.display = f.owner || o.display;
+        o.seasons.push({ y: y, f: id, team: f.team, icon: f.icon, logo: f.logo });
       });
-    });
-    data.years.sort(function (a, b) { return a - b; });
-    // owners are rebuilt in year order so "display" is the most recent name
-    data.years.forEach(function (y) {
-      var s = data.seasons[y];
       // which games sit inside a playoff bracket
       var inBracket = {};
       s.brackets.forEach(function (b) {
@@ -158,9 +201,8 @@
       });
       s.games.forEach(function (r) {
         var fa = s.franchises[r[1]] || {}, fb = s.franchises[r[5]] || {};
-        var bid = inBracket[r[0] + '|' + r[1] + '|' + r[5]] || null;
         data.games.push({
-          y: y, w: r[0], post: r[0] > s.lastReg, bracket: bid,
+          y: y, w: r[0], post: r[0] > s.lastReg, bracket: inBracket[r[0] + '|' + r[1] + '|' + r[5]] || null,
           a: { f: r[1], o: fa.ownerKey || 'unknown', s: r[2], r: r[3], opt: r[4] },
           b: { f: r[5], o: fb.ownerKey || 'unknown', s: r[6], r: r[7], opt: r[8] }
         });
@@ -176,6 +218,7 @@
     pending = (async function () {
       if (!cl) throw new Error('No league id found on this page');
       state.state = 'loading'; state.done = 0; note('Finding past seasons');
+      await loadSnapshot();
       var cur = (await exp(cy, cl, 'league')).league;
       var hist = arr(cur.history && cur.history.league).map(function (h) {
         return { year: parseInt(h.year, 10), id: (String(h.url || '').match(/(\d+)\/?$/) || [])[1] };
@@ -186,8 +229,19 @@
       var seasons = [];
       for (var i = 0; i < hist.length; i++) {
         note('Loading ' + hist[i].year);
-        try { seasons.push(await loadSeason(hist[i].year, hist[i].id)); }
-        catch (e) { seasons.push({ year: hist[i].year, error: String(e.message || e) }); }
+        var s = null;
+        while (!s) {
+          try { s = await getSeason(hist[i].year, hist[i].id); }
+          catch (e) {
+            if (e.rate) {            // MFL wants us to slow down: wait, then continue from the saved progress
+              state.state = 'paused'; state.pauses++;
+              note('Paused. MFL asked us to slow down, trying again in ' + Math.round(PAUSE_MS / 60000) + ' minutes (' + hist[i].year + ')');
+              await sleep(PAUSE_MS);
+              state.state = 'loading';
+            } else { s = { year: hist[i].year, error: String(e.message || e) }; }
+          }
+        }
+        seasons.push(s);
         state.done = i + 1;
       }
       var data = build(seasons);
@@ -209,8 +263,19 @@
     return load();
   }
 
+  // Everything cached in this browser, as one object (used to build our saved history file)
+  function exportCache() {
+    var out = { v: 1, built: new Date().toISOString(), seasons: [] };
+    Object.keys(localStorage).forEach(function (k) {
+      if (k.indexOf('dmdl_hist_' + VER + '_') !== 0 || /_part$/.test(k)) return;
+      try { out.seasons.push(JSON.parse(localStorage.getItem(k)).s); } catch (e) {}
+    });
+    out.seasons.sort(function (a, b) { return a.year - b.year; });
+    return out;
+  }
+
   var api = window.DMDLHistory = {
-    version: VER, state: state, data: null, load: load, refresh: refresh,
+    version: VER, state: state, data: null, load: load, refresh: refresh, exportCache: exportCache,
     onProgress: function (f) { listeners.push(f); },
     ownerKey: ownerKey
   };
