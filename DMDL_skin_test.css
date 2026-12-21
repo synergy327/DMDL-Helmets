@@ -339,3 +339,6 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
 
 /* Message board avatars: MFL forces img.ava to 50x50, which squeezes the wide mini banners. Keep each image's own shape instead (Dec 20). Delete this rule to go back to MFL's square. */
 img.ava{width:112px!important;height:auto!important;max-height:50px}
+
+/* Commissioner avatar (Franchise Owner Activity etc.): the file is 270x90 but the team icons are 261x98. Match them so the commish row lines up (Dec 20). Delete this rule to show the avatar at its own size. */
+img.franchiseicon[src*="avatar"]{width:261px!important;height:98px!important}
