@@ -76,6 +76,17 @@
     '#dmdl-hs .bar i.up{background:' + P.ok + '}',
     '#dmdl-hs .bar i.dn{background:#ff6a5a}',
     '#dmdl-hs .bar u{position:absolute;top:-3px;bottom:-3px;left:50%;width:2px;background:' + P.silver + ';text-decoration:none}',
+    '#dmdl-hs .nu{display:grid;gap:2px}',
+    '#dmdl-hs .nu .e{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #1f1c20}',
+    '#dmdl-hs .nu .e:last-child{border-bottom:0}',
+    '#dmdl-hs .nu .dt{flex:none;width:46px;text-align:center;border:1px solid #3a343b;background:#1b191c;border-radius:8px;padding:4px 0;line-height:1}',
+    '#dmdl-hs .nu .dt span{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:' + P.mute + '}',
+    '#dmdl-hs .nu .dt b{display:block;font-size:20px;font-weight:600;color:' + P.white + ';margin-top:2px}',
+    '#dmdl-hs .nu .e:first-child .dt{border-color:' + P.amber + '}',
+    '#dmdl-hs .nu .e:first-child .dt b{color:' + P.amber + '}',
+    '#dmdl-hs .nu .tx{min-width:0;font-size:14px;line-height:1.25;color:' + P.white + '}',
+    '#dmdl-hs .nu .tx em{display:block;font-style:normal;font-size:12px;letter-spacing:.06em;color:' + P.mute + ';margin-top:2px}',
+    '#dmdl-hs .nu .tx em i{font-style:normal;color:' + P.amber + '}',
     '@media(max-width:800px){#dmdl-hs{grid-template-columns:minmax(0,1fr)}#dmdl-hs .side{display:contents}#dmdl-hs .c.alc{order:1}#dmdl-hs .c.roster{order:2}#dmdl-hs .side .c:not(.alc){order:3}#dmdl-hs .c.roster{grid-column:auto}#dmdl-hs .hs-s{display:none}}'
   ].join('\n');
   var st = document.createElement('style');
@@ -458,10 +469,69 @@
     return card('League links', h);
   }
 
+  // ---- Next up: the next few dated league events (waiver runs, locks, deadlines) from the league calendar feed ----
+  // MFL's ICS feed stores its times in UTC with no "Z", so they are read as UTC and shown in Pacific time.
+  function nextUpCard() {
+    var el = card('Next up', '<div class="sm">Loading calendar</div>');
+    var calUrl = '/' + year + '/options?L=' + lid + '&O=123';
+    var btn = '<a class="btn alt" style="margin-top:10px" href="' + calUrl + '">Full calendar</a>';
+    var key = 'dmdl_ics:' + year + ':' + lid;
+    function load() {
+      try { var c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 600000) return Promise.resolve(c.v); } catch (e) {}
+      function go(n) {
+        return fetch('/' + year + '/export?L=' + lid + '&TYPE=ics', { credentials: 'include' }).then(function (r) {
+          if (r.status === 429 && n < 4) return new Promise(function (ok) { setTimeout(ok, 2500 * (n + 1)); }).then(function () { return go(n + 1); });
+          if (!r.ok) throw new Error('http ' + r.status);
+          return r.text();
+        });
+      }
+      return go(0).then(function (t) {
+        var ev = t.replace(/\r/g, '').split('BEGIN:VEVENT').slice(1).map(function (e) {
+          var s = (e.match(/SUMMARY:(.*)/) || [])[1], d = (e.match(/DTSTART[^:\n]*:(\d{8})T(\d{6})/) || []);
+          if (!s || !d[1]) return null;
+          var y = +d[1].slice(0, 4), mo = +d[1].slice(4, 6) - 1, da = +d[1].slice(6, 8), h = +d[2].slice(0, 2), mi = +d[2].slice(2, 4);
+          return { t: Date.UTC(y, mo, da, h, mi), s: s.trim() };
+        }).filter(function (x) { return x && x.s; });
+        try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v: ev })); } catch (e) {}
+        return ev;
+      });
+    }
+    var f = function (o) { return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: 'America/Los_Angeles' }, o)).format; };
+    var fWk = f({ weekday: 'short' }), fMo = f({ month: 'short' }), fDa = f({ day: 'numeric' }), fTi = f({ hour: 'numeric', minute: '2-digit' });
+    function rel(ms) {
+      var m = Math.round(ms / 60000);
+      if (m < 60) return 'in ' + Math.max(1, m) + 'm';
+      if (m < 1440) return 'in ' + Math.round(m / 60) + 'h';
+      var d = Math.floor(m / 1440), h = Math.round((m - d * 1440) / 60);
+      return 'in ' + d + 'd' + (d < 3 && h ? ' ' + h + 'h' : '');
+    }
+    load().then(function (ev) {
+      var now = Date.now();
+      var up = ev.filter(function (e) { return e.t > now; }).sort(function (a, b) { return a.t - b.t; });
+      var rows = [];
+      up.forEach(function (e) {
+        var last = rows[rows.length - 1];
+        if (last && last.t === e.t) { last.s.push(e.s); } else { rows.push({ t: e.t, s: [e.s] }); }
+      });
+      rows = rows.slice(0, 4);
+      var h = '<h3>Next up</h3>';
+      if (!rows.length) { h += '<div class="sm">Nothing scheduled right now.</div>'; }
+      else {
+        h += '<div class="nu">' + rows.map(function (r) {
+          var d = new Date(r.t);
+          return '<div class="e"><div class="dt"><span>' + esc(fMo(d)) + '</span><b>' + esc(fDa(d)) + '</b></div><div class="tx">' + r.s.map(esc).join(' &middot; ') + '<em>' + esc(fWk(d)) + ' ' + esc(fTi(d)) + ' PT &middot; <i>' + rel(r.t - now) + '</i></em></div></div>';
+        }).join('') + '</div>';
+      }
+      el.innerHTML = h + btn;
+    }).catch(function () { el.innerHTML = '<h3>Next up</h3><div class="sm">Could not load the calendar.</div>' + btn; });
+    return el;
+  }
+
   function sideCol(me) {
     var d = document.createElement('div');
     d.className = 'side';
     d.appendChild(alertsCard(me));
+    d.appendChild(nextUpCard());
     d.appendChild(strengthCard(me));
     d.appendChild(waiverCard(me));
     d.appendChild(picksCard(me));
