@@ -19,8 +19,10 @@
   function sides(g) { return [[g.a, g.b], [g.b, g.a]]; }
 
   // Overall record by owner, with a per-season breakdown.
+  // A week can have two games per team (a double matchup week). Every game counts for the record,
+  // but the team's score for that week counts once toward points totals.
   function overall(games, kind, opts) {
-    var by = {};
+    var by = {}, seen = {};
     games.forEach(function (g) {
       if (!keep(g, kind, opts)) return;
       sides(g).forEach(function (p) {
@@ -28,7 +30,9 @@
         var o = by[me.o] || (by[me.o] = { owner: me.o, w: 0, l: 0, t: 0, gp: 0, pf: 0, pa: 0, seasons: {} });
         var s = o.seasons[g.y] || (o.seasons[g.y] = { w: 0, l: 0, t: 0, pf: 0, pa: 0 });
         var k = me.r === 'W' ? 'w' : me.r === 'L' ? 'l' : 't';
-        o[k]++; s[k]++; o.gp++; o.pf += me.s; o.pa += op.s; s.pf += me.s; s.pa += op.s;
+        o[k]++; s[k]++; o.gp++; o.pa += op.s; s.pa += op.s;
+        var sk = g.y + '|' + g.w + '|' + me.f;
+        if (!seen[sk]) { seen[sk] = 1; o.pf += me.s; s.pf += me.s; }
       });
     });
     return Object.keys(by).map(function (k) {
@@ -81,41 +85,50 @@
 
   // Single week team scores (one row per team per game), most or fewest.
   function weekScores(games, kind, opts) {
-    var rows = [];
+    var rows = [], seen = {};
     games.forEach(function (g) {
       if (!keep(g, kind, opts)) return;
-      sides(g).forEach(function (p) { rows.push({ owner: p[0].o, y: g.y, w: g.w, pts: p[0].s, vs: p[1].o, r: p[0].r }); });
+      sides(g).forEach(function (p) {
+        var sk = g.y + '|' + g.w + '|' + p[0].f;
+        if (seen[sk]) return;                       // double matchup week: the score counts once
+        seen[sk] = 1;
+        rows.push({ owner: p[0].o, y: g.y, w: g.w, pts: p[0].s, vs: p[1].o, r: p[0].r });
+      });
     });
     return rows;
   }
 
   // Season totals per owner and year
   function seasonTotals(games, kind, opts) {
-    var by = {};
+    var by = {}, seen = {};
     games.forEach(function (g) {
       if (!keep(g, kind, opts)) return;
       sides(g).forEach(function (p) {
+        var sk = g.y + '|' + g.w + '|' + p[0].f;
+        if (seen[sk]) return; seen[sk] = 1;
         var k = p[0].o + '|' + g.y;
         var r = by[k] || (by[k] = { owner: p[0].o, y: g.y, pts: 0, gp: 0 });
         r.pts += p[0].s; r.gp++;
       });
     });
-    return Object.keys(by).map(function (k) { return by[k]; });
+    return Object.keys(by).map(function (k) { by[k].pts = Math.round(by[k].pts * 100) / 100; return by[k]; });
   }
 
   // All seasons totals per owner
   function allSeasonTotals(games, kind, opts) {
-    var by = {}, yrs = {};
+    var by = {}, yrs = {}, seen = {};
     games.forEach(function (g) {
       if (!keep(g, kind, opts)) return;
       sides(g).forEach(function (p) {
+        var sk = g.y + '|' + g.w + '|' + p[0].f;
+        if (seen[sk]) return; seen[sk] = 1;
         var r = by[p[0].o] || (by[p[0].o] = { owner: p[0].o, pts: 0, gp: 0, seasons: 0 });
         r.pts += p[0].s; r.gp++;
         yrs[p[0].o + '|' + g.y] = 1;
       });
     });
     Object.keys(yrs).forEach(function (k) { by[k.split('|')[0]].seasons++; });
-    return Object.keys(by).map(function (k) { by[k].avg = by[k].seasons ? by[k].pts / by[k].seasons : 0; return by[k]; });
+    return Object.keys(by).map(function (k) { by[k].pts = Math.round(by[k].pts * 100) / 100; by[k].avg = by[k].seasons ? by[k].pts / by[k].seasons : 0; return by[k]; });
   }
 
   // Game level: combined points and point difference
