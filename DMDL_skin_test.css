@@ -336,3 +336,6 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
 
 /* Submit Lineup page: hide the big franchise helmet so the lineup starts near the top (Dec 20). Delete this rule to bring it back. */
 #body_lineup img.franchiselogo{display:none!important}
+
+/* Message board avatars: MFL forces img.ava to 50x50, which squeezes the wide mini banners. Keep each image's own shape instead (Dec 20). Delete this rule to go back to MFL's square. */
+img.ava{width:112px!important;height:auto!important;max-height:50px}
