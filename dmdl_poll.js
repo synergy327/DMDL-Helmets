@@ -88,7 +88,9 @@
         if (!poll.total) poll.total = poll.results.reduce(function (a, r) { return a + r.n; }, 0);
       }
       var nv = boxText.match(/Franchises Who Have Not Yet Voted In This Poll:\s*(.*?)(?:Back To Top|$)/i);
-      if (nv && nv[1]) { if (/^All Franchises Have Voted/i.test(nv[1].trim())) poll.allVoted = true; else poll.notVoted = nv[1].trim(); }
+      var lis = box ? [].slice.call(box.querySelectorAll('li')).map(txt).filter(Boolean) : [];
+      if (lis.length) poll.notVoted = lis.join(', ');
+      else if (nv && /^All Franchises Have Voted/i.test((nv[1] || '').trim())) poll.allVoted = true;
       out.push(poll);
     });
     return out;
