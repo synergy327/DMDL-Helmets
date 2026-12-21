@@ -50,6 +50,7 @@
     'body#body_player .dmdl-hero{position:relative;display:flex;gap:22px;align-items:center;margin:14px 0 12px;padding:18px 22px;background:linear-gradient(135deg,#1a1417 0%,' + P.panel + ' 55%,#100e10 100%);border:1px solid ' + P.line + ';border-bottom:2px solid ' + P.red + ';border-radius:4px;overflow:hidden;font-family:Oswald,Arial,sans-serif;color:' + P.white + '}',
     'body#body_player .dmdl-hero:before{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(200,16,46,.28),rgba(200,16,46,0) 70%);pointer-events:none}',
     'body#body_player .dmdl-ph{flex:none;position:relative;width:168px;height:122px;border-radius:4px;background:linear-gradient(180deg,#d9dce1,#9ea3ac);border:2px solid ' + P.red + ';overflow:hidden}',
+    'body#body_player .dmdl-ph.def img{object-fit:contain;padding:14px;box-sizing:border-box}',
     'body#body_player .dmdl-ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 8%}',
     'body#body_player .dmdl-hm{flex:1;min-width:0;position:relative}',
     'body#body_player .dmdl-nm{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;line-height:1.05}',
@@ -116,7 +117,9 @@
     var h3 = root.querySelector('h3');
     var bios = root.querySelectorAll('table.biography');
     var chart = root.querySelector('table.biostatschart');
-    if (!h3 || !bios.length || !chart) return;
+    function byCap(re) { for (var q = 0; q < bios.length; q++) { var cp = bios[q].caption ? txt(bios[q].caption) : ''; if (re.test(cp)) return bios[q]; } return null; }
+    var bioT = byCap(/biograph/i), statT = byCap(/status/i);
+    if (!h3 || !chart || !(bioT || statT)) return;
 
     // --- name, position, team from the page heading "Allen, Josh BUF QB:Profile"
     var head = txt(h3).split(':')[0].trim();
@@ -125,7 +128,7 @@
 
     // --- bio and status panels as label -> value
     function rowsOf(t) { var d = {}; if (!t) return d; for (var i = 0; i < t.rows.length; i++) { var c = t.rows[i].cells; if (c.length >= 2) { var k = txt(c[0]).replace(/:$/, '').toUpperCase(); if (k) d[k] = txt(c[1]); } } return d; }
-    var bio = rowsOf(bios[0]), stat = rowsOf(bios[1]);
+    var bio = rowsOf(bioT), stat = rowsOf(statT);
     var hwt = bio['HEIGHT/WEIGHT'] || '', age = (bio['DOB/AGE'] || '').split('/').pop().trim(), college = bio['COLLEGE'] || '', drafted = bio['DRAFTED'] || '', exp = bio['EXPERIENCE'] || '', jersey = bio['JERSEY NUM'] || '';
     var leagueStatus = stat['LEAGUE STATUS'] || '', owned = stat['OWNED: (CHANGE)'] || stat['OWNED'] || '', started = stat['STARTED'] || '';
     if (!owned) for (var k in stat) if (/^OWNED/.test(k)) owned = stat[k];
@@ -162,7 +165,8 @@
     // --- hero
     var code = team.toLowerCase();
     var logo = LOGO_CODES.indexOf(' ' + code + ' ') > -1 ? BASE + 'dmdl_nfl_' + code + '.png' : '';
-    var mflPhoto = (bios[0].querySelector('img') || {}).src || '/player_photos_2014/' + pid + '_thumb.jpg';
+    var isDef = /^DEF$/i.test(pos);
+    var mflPhoto = isDef ? (logo || '') : ((bioT && bioT.querySelector('img') || {}).src || '/player_photos_2014/' + pid + '_thumb.jpg');
     var hero = document.createElement('div');
     hero.className = 'dmdl-hero';
     var bioBits = [];
@@ -172,7 +176,7 @@
     if (drafted) bioBits.push('Drafted <b>' + esc(drafted) + '</b>');
     if (exp) bioBits.push('<b>' + esc(exp) + '</b>');
     hero.innerHTML =
-      '<div class="dmdl-ph"><img alt="" src="' + esc(mflPhoto) + '"></div>' +
+      '<div class="dmdl-ph' + (isDef ? ' def' : '') + '"><img alt="" src="' + esc(mflPhoto) + '"></div>' +
       '<div class="dmdl-hm"><div class="dmdl-nm"><span class="dmdl-fn">' + esc(first) + '</span><span class="dmdl-ln">' + esc(last) + '</span></div>' +
       '<div class="dmdl-sub">' + (pos ? '<span class="dmdl-pos">' + esc(pos) + '</span>' : '') +
       '<span class="dmdl-tm">' + (logo ? '<i><img alt="" src="' + logo + '"></i>' : '') + esc(team) + '</span>' +
@@ -182,7 +186,7 @@
     // owner block
     var own = hero.querySelector('.dmdl-own');
     var fid = '';
-    var tl = bios[1].querySelector('a[href*="FRANCHISE="]');
+    var tl = statT && statT.querySelector('a[href*="FRANCHISE="]');
     if (tl) { var fm = tl.getAttribute('href').match(/FRANCHISE=(\d{4})(?:,(\d{4}))?/); if (fm) fid = fm[2] || fm[1]; }
     var chips = '';
     function chip(t, c) { chips += '<span class="dmdl-chip ' + (c || '') + '" data-k="' + esc(t) + '">' + esc(t) + '</span>'; }
@@ -225,7 +229,7 @@
     hero.insertAdjacentElement('afterend', tiles);
     tiles.insertAdjacentElement('afterend', form);
     if (weeks.length === 0) form.className += ' dmdl-gone';
-    bios[0].classList.add('dmdl-gone'); bios[1].classList.add('dmdl-gone');
+    if (bioT) bioT.classList.add('dmdl-gone'); if (statT) statT.classList.add('dmdl-gone');
     var cw = chart.parentNode; if (cw && !cw.classList.contains('dmdl-chart-wrap')) cw.classList.add('dmdl-chart-wrap');
 
     // --- position rank (needs every player's position and season score)
@@ -256,7 +260,7 @@
     // --- better photo: ESPN headshot, keyed through the cached MFL to ESPN id map the headshots script keeps
     try {
       var mp = JSON.parse(localStorage.getItem('dmdl_espn_map_v1') || 'null');
-      var eid = mp && mp.m && mp.m[pid];
+      var eid = !isDef && mp && mp.m && mp.m[pid];
       if (eid) {
         var img = hero.querySelector('.dmdl-ph img'), t = new Image();
         t.onload = function () { img.src = t.src; };
