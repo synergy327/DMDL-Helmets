@@ -103,6 +103,8 @@
       var played = false, rows = [], byes = [];
       arr(wr && wr.matchup).forEach(function (m) {
         var f = arr(m.franchise);
+        // MFL marks a game that has not been played yet as a 0-0 tie; that is not a real game
+        if (f.length === 2 && num(f[0].score) === 0 && num(f[1].score) === 0 && f[0].result !== 'W' && f[0].result !== 'L') return;
         if (f.some(function (x) { return x.result === 'W' || x.result === 'L' || x.result === 'T'; })) played = true;
         if (f.length === 2) {
           rows.push([w, f[0].id, num(f[0].score), f[0].result || '', num(f[0].opt_pts),

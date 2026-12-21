@@ -11,6 +11,7 @@
   // opts.postBracketOnly=false would count every post-regular-season week instead.
   function keep(g, kind, opts) {
     if (g.a.r === '' || g.b.r === '') return false;                 // not played yet
+    if (g.a.s === 0 && g.b.s === 0 && g.a.r === 'T') return false;  // MFL shows an unplayed game as a 0-0 tie
     if (kind === 'reg') return !g.post;
     if (kind === 'post') return (opts && opts.postBracketOnly === false) ? g.post : !!g.bracket;
     return true;
