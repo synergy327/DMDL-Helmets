@@ -67,6 +67,8 @@
     'body#body_player .dmdl-own{flex:none;position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px;text-align:center}',
     'body#body_player .dmdl-own img{width:120px;height:89px;object-fit:contain}',
     'body#body_player .dmdl-on{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:' + P.silver + ';line-height:1.2}',
+    'body#body_player .dmdl-acq{margin-top:4px;padding:6px 10px;border:1px solid ' + P.line + ';border-left:3px solid ' + P.amber + ';background:#1a1417;border-radius:2px;font-size:13px;letter-spacing:.6px;color:' + P.white + ';text-transform:uppercase;line-height:1.25}',
+    'body#body_player .dmdl-acq span{display:block;font-size:10.5px;letter-spacing:1.4px;color:' + P.amber + '}',
     'body#body_player .dmdl-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}',
     'body#body_player .dmdl-chip{padding:2px 8px;border-radius:2px;font-size:12px;letter-spacing:1px;text-transform:uppercase;border:1px solid ' + P.line + ';color:' + P.silver + ';background:#1c181b}',
     'body#body_player .dmdl-chip.ok{color:' + P.black + ';background:' + P.ok + ';border-color:' + P.ok + '}',
@@ -131,6 +133,7 @@
     function rowsOf(t) { var d = {}; if (!t) return d; for (var i = 0; i < t.rows.length; i++) { var c = t.rows[i].cells; if (c.length >= 2) { var k = txt(c[0]).replace(/:$/, '').toUpperCase(); if (k) d[k] = txt(c[1]); } } return d; }
     var bio = rowsOf(bioT), stat = rowsOf(statT);
     var hwt = bio['HEIGHT/WEIGHT'] || '', age = (bio['DOB/AGE'] || '').split('/').pop().trim(), college = bio['COLLEGE'] || '', drafted = bio['DRAFTED'] || '', exp = bio['EXPERIENCE'] || '', jersey = bio['JERSEY NUM'] || '';
+    var acquired = stat['ACQUIRED'] || '', byeWk = stat['BYE WEEK'] || '';
     var leagueStatus = stat['LEAGUE STATUS'] || '', owned = stat['OWNED: (CHANGE)'] || stat['OWNED'] || '', started = stat['STARTED'] || '';
     if (!owned) for (var k in stat) if (/^OWNED/.test(k)) owned = stat[k];
     owned = owned.replace(/\s*\(.*\)/, '');
@@ -176,6 +179,7 @@
     if (college) bioBits.push('<b>' + esc(college) + '</b>');
     if (drafted) bioBits.push('Drafted <b>' + esc(drafted) + '</b>');
     if (exp) bioBits.push('<b>' + esc(exp) + '</b>');
+    if (byeWk) bioBits.push('Bye <b>Week ' + esc(byeWk) + '</b>');
     hero.innerHTML =
       '<div class="dmdl-ph' + (isDef ? ' def' : '') + '"><img alt="" src="' + esc(mflPhoto) + '"></div>' +
       '<div class="dmdl-hm"><div class="dmdl-nm"><span class="dmdl-fn">' + esc(first) + '</span><span class="dmdl-ln">' + esc(last) + '</span></div>' +
@@ -197,7 +201,7 @@
     else if (stCode === 'IR') chip('Injured reserve', 'red');
     else if (stCode === 'TS' || stCode === 'TAXI') chip('Taxi squad', 'amb');
     else if (stCode) chip(stCode);
-    own.innerHTML = '<div class="dmdl-hl"></div><div class="dmdl-on">' + (isFA ? 'No team' : esc(ownerName)) + '</div><div class="dmdl-chips">' + chips + '</div>';
+    own.innerHTML = '<div class="dmdl-hl"></div><div class="dmdl-on">' + (isFA ? 'No team' : esc(ownerName)) + '</div><div class="dmdl-chips">' + chips + '</div>' + (acquired ? '<div class="dmdl-acq"><span>Acquired</span>' + esc(acquired) + '</div>' : '');
     function setHelmet(id) { if (id && HELMETS[id]) own.querySelector('.dmdl-hl').innerHTML = '<img alt="" src="' + BASE + HELMETS[id] + '.png">'; }
     if (!isFA) {
       if (fid) setHelmet(fid);
@@ -240,9 +244,9 @@
           try {
             var pm = {}; [].concat((pl && pl.players && pl.players.player) || []).forEach(function (x) { pm[x.id] = x.position; });
             var all = [].concat((sc && sc.playerScores && sc.playerScores.playerScore) || []);
-            var better = 0, same = 0;
-            all.forEach(function (x) { if (pm[x.id] === pos) { var s = num(x.score); if (s != null && s > 0) { same++; if (s > total + 1e-9) better++; } } });
-            if (same) { var el = document.querySelector('#dmdl-rank .v'); if (el) { el.textContent = pos + (better + 1); el.className = 'v' + (better < 12 ? ' hi' : ''); el.title = 'Rank among ' + same + ' ' + pos + ' with points this season'; } }
+            var better = 0, same = 0, ob = 0, on = 0, SET = { QB: 1, RB: 1, WR: 1, TE: 1, PK: 1 };
+            all.forEach(function (x) { if (SET[pm[x.id]]) { var s0 = num(x.score); if (s0 != null && s0 > 0) { on++; if (s0 > total + 1e-9) ob++; } } if (pm[x.id] === pos) { var s = num(x.score); if (s != null && s > 0) { same++; if (s > total + 1e-9) better++; } } });
+            if (same) { var el = document.querySelector('#dmdl-rank .v'); if (el) { el.textContent = pos + (better + 1); el.className = 'v' + (better < 12 ? ' hi' : ''); el.title = 'Rank among ' + same + ' ' + pos + ' with points this season. Same order as the Top Performers page when you pick ' + pos + ' there.'; var lb = document.querySelector('#dmdl-rank .l'); if (lb) lb.textContent = pos + ' rank \u00b7 #' + (ob + 1) + ' overall'; } }
           } catch (e) {}
         });
       });
