@@ -342,3 +342,33 @@ img.ava{width:112px!important;height:auto!important;max-height:50px}
 
 /* Commissioner avatar (Franchise Owner Activity etc.): the file is 270x90 but the team icons are 261x98. Match them so the commish row lines up (Dec 20). Delete this rule to show the avatar at its own size. */
 img.franchiseicon[src*="avatar"]{width:261px!important;height:98px!important}
+
+/* League Calendar (This Month page O=123 and Full Season page O=137), Dec 20.
+   Events are color coded by type: red = locks (trade, taxi, no add/drops), amber = waivers, green = custom league events, silver = NFL weeks, grey = injury report.
+   Today gets an amber box. Delete this whole block to go back to MFL's plain look. */
+#monthly_calendar{border-collapse:separate;border-spacing:0;font-family:Oswald,sans-serif}
+#monthly_calendar tr.month_header th{font:600 22px Oswald,sans-serif !important;letter-spacing:.14em !important;text-transform:uppercase;color:#e6e8ec !important;line-height:1.2 !important;padding:14px 0 10px}
+#monthly_calendar tr.month_header th a{color:#f6a73c;text-decoration:none;padding:0 14px;font-size:26px !important}
+#monthly_calendar tr.month_header th a:hover{color:#ff3b30}
+#monthly_calendar tr.month_header select{background:#1b191c;color:#e6e8ec;border:1px solid #3a343b;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;padding:5px 8px}
+#monthly_calendar tr.day_of_week_header th{font:600 12px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#a9adb5;border-bottom:2px solid #c8102e;padding:8px 0}
+#monthly_calendar td{border:1px solid #2a262b;vertical-align:top;padding:4px}
+#monthly_calendar ul{margin:0;padding:0}
+#monthly_calendar li[class^="calendar_event_"]{list-style:none;margin:3px 0;padding:3px 6px 3px 8px;border-left:3px solid #55505a;border-radius:0 5px 5px 0;background:rgba(255,255,255,.04);font-size:12.5px;line-height:1.25;color:#e6e8ec}
+#monthly_calendar li[class^="calendar_event_"] a{color:inherit;text-decoration:none}
+#monthly_calendar li[class^="calendar_event_"] a:hover{color:#f6a73c}
+#monthly_calendar li.calendar_event_trade,#monthly_calendar li.calendar_event_taxi_squad,#monthly_calendar li.calendar_event_waiver_none{border-left-color:#c8102e;background:rgba(200,16,46,.16)}
+#monthly_calendar li.calendar_event_waiver_lock,#monthly_calendar li.calendar_event_waiver_reverse{border-left-color:#f6a73c;background:rgba(246,167,60,.12)}
+#monthly_calendar li.calendar_event_custom{border-left-color:#5fe39a;background:rgba(95,227,154,.10)}
+#monthly_calendar li.calendar_event_nfl_game{border-left-color:#c9ccd1}
+#monthly_calendar li.calendar_event_injury_report{border-left-color:#a9adb5;color:#a9adb5}
+#monthly_calendar .calendarday{font:600 13px Oswald,sans-serif;color:#f6a73c}
+#monthly_calendar .calendarday a{color:#6f6a73;text-decoration:none}
+#monthly_calendar .calendarday a:hover{color:#f6a73c}
+#monthly_calendar td.today{border:2px solid #f6a73c !important;background:rgba(246,167,60,.10)}
+#monthly_calendar td.today .calendarday{background:#f6a73c;color:#0b0a0b}
+#monthly_calendar td.today .calendarday a{color:#0b0a0b}
+#body_options_123 #withmenus>h3,#body_options_137 #withmenus>h3{display:block;text-align:center;font:600 13px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9adb5;background:rgba(13,11,13,.84);border:1px solid #2a262b;border-radius:8px;padding:10px 14px;margin:10px 0}
+#body_options_123 #withmenus>h3 a,#body_options_137 #withmenus>h3 a{color:#f6a73c;text-decoration:none}
+#body_options_123 #withmenus>h3 a:hover,#body_options_137 #withmenus>h3 a:hover{color:#ff3b30}
+@media(max-width:800px){#body_options_123 .mobile-wrap,#body_options_137 .mobile-wrap{overflow-x:auto}#monthly_calendar{min-width:640px}#monthly_calendar li[class^="calendar_event_"]{font-size:11px;padding:2px 4px 2px 6px}}
