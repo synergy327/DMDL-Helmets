@@ -372,3 +372,15 @@ img.franchiseicon[src*="avatar"]{width:261px!important;height:98px!important}
 #body_options_123 #withmenus>h3 a,#body_options_137 #withmenus>h3 a{color:#f6a73c;text-decoration:none}
 #body_options_123 #withmenus>h3 a:hover,#body_options_137 #withmenus>h3 a:hover{color:#ff3b30}
 @media(max-width:800px){#body_options_123 .mobile-wrap,#body_options_137 .mobile-wrap{overflow-x:auto}#monthly_calendar{min-width:640px}#monthly_calendar li[class^="calendar_event_"]{font-size:11px;padding:2px 4px 2px 6px}}
+
+/* ---- League Reminders bar (MFL's own, above the home page tabs; shows for owners when something needs them, e.g. a Required poll).
+   Styled to sit with the Taxi Watch box: dark panel, amber edge (amber = needs action), small caps label, plain list with an amber link. ---- */
+table#league_reminders{display:table;width:100%!important;box-sizing:border-box;margin:10px 0!important;border:1px solid #2a262b!important;border-left:3px solid #f6a73c!important;border-radius:3px;background:#141214!important;border-collapse:separate;border-spacing:0;padding:0!important;font-family:Oswald,Arial,sans-serif}
+table#league_reminders th{background:transparent!important;border:0!important;text-align:left!important;padding:9px 14px 3px!important;font-size:11px!important;font-weight:400!important;letter-spacing:1.6px;text-transform:uppercase;color:#f6a73c!important}
+table#league_reminders td,table#league_reminders tr.oddtablerow,table#league_reminders tr.eventablerow{background:transparent!important;border:0!important;padding:0 14px 8px!important}
+table#league_reminders ul{margin:0;padding:0;list-style:none}
+table#league_reminders li{margin:0;padding:2px 0 2px 16px;position:relative;font-size:14px;line-height:1.35;color:#e6e8ec}
+table#league_reminders li:before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#f6a73c}
+table#league_reminders a{color:#f6a73c!important;text-decoration:underline;text-underline-offset:2px}
+table#league_reminders a:hover{color:#ffd08a!important}
+@media (max-width:800px){table#league_reminders th{padding:8px 12px 2px!important}table#league_reminders td{padding:0 12px 7px!important}table#league_reminders li{font-size:13.5px}}
