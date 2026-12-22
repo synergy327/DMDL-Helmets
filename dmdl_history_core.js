@@ -65,11 +65,11 @@
   }
 
   function cacheKey(y, L) { return 'dmdl_hist_' + VER + '_' + y + '_' + L; }
-  function readCache(y, L, part) {
+  function readCache(y, L, part, stale) {
     try {
       var c = JSON.parse(localStorage.getItem(cacheKey(y, L) + (part ? '_part' : '')) || 'null');
       if (!c) return null;
-      if (!part && y >= cy && Date.now() - c.t > CURRENT_TTL) return null;
+      if (!part && !stale && y >= cy && Date.now() - c.t > CURRENT_TTL) return null;
       return c.s;
     } catch (e) { return null; }
   }
@@ -165,9 +165,57 @@
     return s || null;
   }
 
+  // Current season, incremental: keep every finished game, re-read only the weeks that are new or still in play.
+  // A game in play shows up as provisional (flag in slot 9) with a win or loss worked out from the score so far.
+  async function updateCurrent(year, L, s) {
+    var pw = 0;
+    s.games.forEach(function (r) { if (r[9] && (!pw || r[0] < pw)) pw = r[0]; });
+    if (pw) s.games = s.games.filter(function (r) { return r[0] < pw; });   // re-read the week that was in play
+    var last = 0;
+    s.games.forEach(function (r) { if (r[0] > last) last = r[0]; });
+    for (var w = last + 1; w <= s.endWeek; w++) {
+      var wr = (await exp(year, L, 'weeklyResults', '&W=' + w)).weeklyResults;
+      var rows = [], anyProv = false, any = false;
+      arr(wr && wr.matchup).forEach(function (m) {
+        var f = arr(m.franchise);
+        if (f.length !== 2) return;
+        var a = num(f[0].score), b = num(f[1].score);
+        var fin = (f[0].result === 'W' || f[0].result === 'L' || f[0].result === 'T') && !(a === 0 && b === 0 && f[0].result === 'T');
+        if (fin) { any = true; rows.push([w, f[0].id, a, f[0].result, num(f[0].opt_pts), f[1].id, b, f[1].result, num(f[1].opt_pts)]); }
+        else if (a > 0 || b > 0) {
+          any = true; anyProv = true;
+          rows.push([w, f[0].id, a, a > b ? 'W' : a < b ? 'L' : 'T', num(f[0].opt_pts), f[1].id, b, b > a ? 'W' : b < a ? 'L' : 'T', num(f[1].opt_pts), 1]);
+        }
+      });
+      if (!any) break;
+      s.games = s.games.concat(rows);
+      if (anyProv) break;
+    }
+    var maxW = 0; s.games.forEach(function (r) { if (r[0] > maxW) maxW = r[0]; });
+    if (maxW > s.lastReg) {                      // playoffs started: read the brackets again
+      var pb = (await exp(year, L, 'playoffBrackets')).playoffBrackets;
+      var list = arr(pb && pb.playoffBracket), out = [];
+      for (var i = 0; i < list.length; i++) {
+        var b2 = list[i];
+        var det = (await exp(year, L, 'playoffBracket', '&BRACKET_ID=' + b2.id)).playoffBracket;
+        out.push({ id: b2.id, name: b2.name || '', title: b2.bracketWinnerTitle || '', teams: parseInt(b2.teamsInvolved, 10) || 0,
+          rounds: arr(det && det.playoffRound).map(function (rd) {
+            return { w: parseInt(rd.week, 10), g: arr(rd.playoffGame).map(function (g) { var h = g.home || {}, a2 = g.away || {}; return [h.franchise_id || '', num(h.points), a2.franchise_id || '', num(a2.points)]; }) };
+          }) });
+      }
+      s.brackets = out;
+    }
+    writeCache(year, L, s);
+    return s;
+  }
+
   async function getSeason(year, L) {
     var c = readCache(year, L, false);
     if (c) return c;
+    if (year >= cy) {                              // current season: bring the saved copy up to date instead of starting over
+      var old = readCache(year, L, false, true);
+      if (old) return updateCurrent(year, L, old);
+    }
     var s = fromSnapshot(year);
     if (s) return s;
     return pullSeason(year, L);
@@ -204,7 +252,7 @@
       s.games.forEach(function (r) {
         var fa = s.franchises[r[1]] || {}, fb = s.franchises[r[5]] || {};
         data.games.push({
-          y: y, w: r[0], post: r[0] > s.lastReg, bracket: inBracket[r[0] + '|' + r[1] + '|' + r[5]] || null,
+          y: y, w: r[0], prov: !!r[9], post: r[0] > s.lastReg, bracket: inBracket[r[0] + '|' + r[1] + '|' + r[5]] || null,
           a: { f: r[1], o: fa.ownerKey || 'unknown', s: r[2], r: r[3], opt: r[4] },
           b: { f: r[5], o: fb.ownerKey || 'unknown', s: r[6], r: r[7], opt: r[8] }
         });
@@ -282,8 +330,34 @@
     return build(snap.seasons);
   }
 
+  // Live updates: while the page is open and visible, re-read only the current week. Fast (every minute) while games are in play, slow otherwise.
+  var liveTimer = null, liveListeners = [];
+  async function liveOnce() {
+    if (!api.data || !cl || document.hidden) return false;
+    var s = api.data.seasons[cy];
+    if (!s) return false;
+    var cp = JSON.parse(JSON.stringify(s));
+    await updateCurrent(cy, cl, cp);
+    var seasons = api.data.years.map(function (y) { return y === cy ? cp : api.data.seasons[y]; });
+    api.data = build(seasons);
+    liveListeners.forEach(function (f) { try { f(api.data); } catch (e) {} });
+    return true;
+  }
+  function startLive(onUpdate) {
+    if (onUpdate) liveListeners.push(onUpdate);
+    if (liveTimer) return;
+    (function tick() {
+      var inPlay = api.data && api.data.games.some(function (g) { return g.prov; });
+      liveTimer = setTimeout(async function () {
+        try { await liveOnce(); } catch (e) { if (e.rate) { liveTimer = setTimeout(tick, PAUSE_MS); return; } }
+        tick();
+      }, inPlay ? 60000 : 10 * 60000);
+    })();
+  }
+  function stopLive() { if (liveTimer) clearTimeout(liveTimer); liveTimer = null; }
+
   var api = window.DMDLHistory = {
-    version: VER, state: state, data: null, load: load, refresh: refresh, exportCache: exportCache, cachedData: cachedData,
+    version: VER, state: state, data: null, load: load, refresh: refresh, exportCache: exportCache, cachedData: cachedData, liveOnce: liveOnce, startLive: startLive, stopLive: stopLive,
     onProgress: function (f) { listeners.push(f); },
     ownerKey: ownerKey
   };

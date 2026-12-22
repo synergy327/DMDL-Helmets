@@ -223,7 +223,7 @@
     root.addEventListener('click', onClick); root.addEventListener('change', onChange);
     window.DMDLHistory.onProgress(function () { if (!data) renderLoading(); });
     renderLoading();
-    window.DMDLHistory.load().then(function (d) { data = d; render(); }).catch(function (e) {
+    window.DMDLHistory.load().then(function (d) { data = d; render(); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); }); } catch (e) {} }).catch(function (e) {
       root.innerHTML = '<div class="rb-note">The record book could not load: ' + esc(e && e.message) + '</div>';
     });
     return true;
