@@ -194,16 +194,16 @@
     var h = {}, byYear = [];
     function add(k, type, y) { if (!k) return; var o = h[k] || (h[k] = { champ: [], second: [], third: [], queen: [] }); o[type].push(y); }
     data.years.forEach(function (y) {
-      var s = data.seasons[y], row = { y: y };
+      var s = data.seasons[y], row = { y: y }, prev = '';
       (s.brackets || []).forEach(function (b) {
         if (!b.rounds.length) return;
         var lr = b.rounds.reduce(function (a, r) { return r.w > a.w ? r : a; }, b.rounds[0]);
         var g = lr.g[0]; if (!g || (!g[1] && !g[3])) return;               // final not played yet
         var wi = g[1] >= g[3] ? 0 : 2, li = wi === 0 ? 2 : 0;
         var wo = (s.franchises[g[wi]] || {}).ownerKey, lo = (s.franchises[g[li]] || {}).ownerKey, t = b.title || '';
-        if (/champion/i.test(t)) { add(wo, 'champ', y); add(lo, 'second', y); row.champ = wo; row.second = lo; }
-        else if (/3rd/i.test(t)) { add(wo, 'third', y); row.third = wo; }
-        else if (/queen|suckoff/i.test(t + ' ' + (b.name || ''))) { add(wo, 'queen', y); row.queen = wo; }
+        if (/champion/i.test(t)) { add(wo, 'champ', y); add(lo, 'second', y); row.champ = wo; row.second = lo; prev = 'main'; }
+        else if (/3rd/i.test(t)) { if (prev === 'main') { add(wo, 'third', y); row.third = wo; } prev = ''; }   // a 3rd place game right after the Suckoffs belongs to the Suckoffs
+        else if (/queen|suckoff/i.test(t + ' ' + (b.name || ''))) { add(wo, 'queen', y); row.queen = wo; prev = 'suck'; }
       });
       byYear.push(row);
     });
