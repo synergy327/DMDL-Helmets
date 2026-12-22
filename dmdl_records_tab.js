@@ -243,7 +243,7 @@
       var teams = [];
       ss.forEach(function (x) {
         var a = art(k, x), t = teams[teams.length - 1], nm = function (v) { return String(v).toLowerCase().replace(/[^a-z0-9]/g, ''); };
-        if (t && nm(t.team) === nm(x.team) && t.icon === a.icon && t.logo === a.logo && x.y - t.to <= 1) t.to = x.y; else teams.push({ team: x.team, icon: a.icon, logo: a.logo, from: x.y, to: x.y });
+        if (t && nm(t.team) === nm(x.team) && x.y - t.to <= 1) { t.to = x.y; if (a.icon) t.icon = a.icon; if (a.logo) t.logo = a.logo; } else teams.push({ team: x.team, icon: a.icon, logo: a.logo, from: x.y, to: x.y });
       });
       function yr(a, b) { return a === b ? '' + a : a + ' to ' + b; }
       var hh = hn[k] || { champ: [], second: [], third: [], queen: [] };
