@@ -178,8 +178,93 @@
   }
 
   // ---------- shell ----------
+  // ---------- transactions ----------
+  var tx = null, txm = 'trades', txs = 'season';
+  var TXM = [['trades', 'Trades'], ['adds', 'Adds'], ['moves', 'Total moves'], ['drops', 'Drops'], ['taxiir', 'Taxi and IR moves'], ['props', 'Trade proposals sent']];
+  function cnt(x) { return String(x || '').split(',').filter(Boolean).length; }
+  function aggregate(list) {
+    var fr = {}, trades = [];
+    function F(id) { return fr[id] || (fr[id] = { fa: 0, wv: 0, bb: 0, dr: 0, tx: 0, taxi: 0, ir: 0, tp: 0, tr: 0, rj: 0, rv: 0 }); }
+    list.forEach(function (x) {
+      var ty = x.type, id = x.franchise; if (!id) return;
+      if (ty === 'TRADE') { trades.push([+x.timestamp, id, x.franchise2, x.franchise1_gave_up || '', x.franchise2_gave_up || '']); F(id).tx++; if (x.franchise2) F(x.franchise2).tx++; }
+      else if (ty === 'FREE_AGENT') { var p = String(x.transaction || '').split('|'); F(id).fa += cnt(p[0]); F(id).dr += cnt(p[1]); F(id).tx++; }
+      else if (ty === 'WAIVER') { F(id).wv += cnt(x.added); F(id).dr += cnt(x.dropped); F(id).tx++; }
+      else if (ty === 'BBID_WAIVER') { var q = String(x.transaction || '').split('|'); F(id).bb += cnt(q[0]); F(id).dr += cnt(q[2]); F(id).tx++; }
+      else if (ty === 'TAXI') { F(id).taxi += cnt(x.promoted) + cnt(x.demoted); F(id).tx++; }
+      else if (ty === 'IR') { F(id).ir += cnt(x.activated) + cnt(x.deactivated); F(id).tx++; }
+      else if (ty === 'TRADE_PROPOSAL') F(id).tp++;
+      else if (ty === 'TRADE_REJECTION') F(id).rj++;
+      else if (ty === 'TRADE_REVOKE') F(id).rv++;
+    });
+    return { fr: fr, trades: trades };
+  }
+  async function loadTx() {
+    var url = window.DMDL_TRANS_SNAPSHOT; if (!url) return;
+    try {
+      var r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) return;
+      tx = await r.json();
+      var cy = data.years[data.years.length - 1], cur = data.seasons[cy];
+      if (cur) {                                   // the current season always comes live (one call)
+        try {
+          var j = await (await fetch('/' + cy + '/export?TYPE=transactions&L=' + cur.league + '&JSON=1', { credentials: 'include' })).json();
+          var a = aggregate([].concat((j.transactions && j.transactions.transaction) || []));
+          tx.seasons = tx.seasons.filter(function (x) { return x.year !== cy; });
+          tx.seasons.push({ year: cy, league: cur.league, fr: a.fr, trades: a.trades });
+        } catch (e) {}
+      }
+      if (view === 'tx') render();
+    } catch (e) {}
+  }
+  function txRows() {
+    var out = [];
+    tx.seasons.forEach(function (s) {
+      var ds = data.seasons[s.year]; if (!ds) return; var by = {};
+      function get(id) { var f = ds.franchises[id]; if (!f) return null; var k = f.ownerKey; return by[k] || (by[k] = { owner: k, y: s.year, trades: 0, adds: 0, drops: 0, moves: 0, taxiir: 0, props: 0 }); }
+      Object.keys(s.fr).forEach(function (id) { var r = get(id); if (!r) return; var x = s.fr[id]; r.adds += x.fa + x.wv + x.bb; r.drops += x.dr; r.moves += x.tx; r.taxiir += x.taxi + x.ir; r.props += x.tp; });
+      s.trades.forEach(function (t) { [t[1], t[2]].forEach(function (id) { var r = get(id); if (r) r.trades++; }); });
+      Object.keys(by).forEach(function (k) { out.push(by[k]); });
+    });
+    return out;
+  }
+  function viewTx() {
+    if (!tx) return '<div class="rb-note">Loading transactions...</div>';
+    var rowsAll = txRows().filter(function (r) { return shown(r.owner); });
+    var mlabel = TXM.filter(function (m) { return m[0] === txm; })[0][1];
+    var sc = [['season', 'Owner by season'], ['all', 'Owner all-time'], ['years', 'League by year']].map(function (v) {
+      return '<button data-txs="' + v[0] + '" class="' + (txs === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
+    }).join('');
+    var mt = TXM.map(function (v) { return '<button data-txm="' + v[0] + '" class="' + (txm === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
+    var head = '<div class="rb-filters">' + sc + '</div>' + (txs === 'years' ? '' : '<div class="rb-filters">' + mt + '</div>');
+    var body = '';
+    if (txs === 'season') {
+      var l = rowsAll.slice().sort(function (a, b) { return b[txm] - a[txm] || a.y - b.y; }).slice(0, rows);
+      body = table('Most ' + mlabel.toLowerCase() + ' in a season', th(['#', 'Owner', 'Season', '#' + mlabel]),
+        l.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td>' + r.y + '</td><td class="n hi">' + r[txm] + '</td></tr>'; }).join(''));
+    } else if (txs === 'all') {
+      var by = {};
+      rowsAll.forEach(function (r) { var o = by[r.owner] || (by[r.owner] = { owner: r.owner, seasons: 0, total: 0, best: 0, by: 0 }); o.seasons++; o.total += r[txm]; if (r[txm] > o.best) { o.best = r[txm]; o.by = r.y; } });
+      var l2 = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.total - a.total; }).slice(0, rows);
+      body = table('Most ' + mlabel.toLowerCase() + ' all-time', th(['#', 'Owner', '#Seasons', '#Per season', '#Best season', '#Total']),
+        l2.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n">' + r.seasons + '</td><td class="n">' + (r.total / r.seasons).toFixed(1) + '</td><td class="n">' + r.best + ' (' + r.by + ')</td><td class="n hi">' + r.total + '</td></tr>'; }).join(''));
+    } else {
+      var ys = tx.seasons.slice().sort(function (a, b) { return a.year - b.year; }).map(function (s) {
+        var t = { y: s.year, trades: s.trades.length, adds: 0, drops: 0, moves: 0, props: 0 };
+        Object.keys(s.fr).forEach(function (id) { var x = s.fr[id]; t.adds += x.fa + x.wv + x.bb; t.drops += x.dr; t.moves += x.tx; t.props += x.tp; });
+        t.moves -= t.trades;                      // a trade is logged once per side
+        return t;
+      });
+      var mx = {}; ['trades', 'adds', 'drops', 'moves', 'props'].forEach(function (k) { mx[k] = Math.max.apply(null, ys.map(function (r) { return r[k]; })); });
+      function c(r, k) { return '<td class="n' + (r[k] === mx[k] ? ' hi' : '') + '">' + r[k] + '</td>'; }
+      body = table('League by year', th(['Season', '#Trades', '#Adds', '#Drops', '#Total moves', '#Trade proposals']),
+        ys.map(function (r) { return '<tr><td>' + r.y + (r.y === data.years[data.years.length - 1] ? '<span class="act">SO FAR</span>' : '') + '</td>' + c(r, 'trades') + c(r, 'adds') + c(r, 'drops') + c(r, 'moves') + c(r, 'props') + '</tr>'; }).join('')) +
+        '<div class="rb-note">Highest year in each column is gold. Counts are completed moves only: trades that went through, players added, waiver and blind bid claims that were won. 2014 trades count but do not list players or picks.</div>';
+    }
+    return head + body;
+  }
+
   function shell(inner) {
-    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks']].map(function (v) {
+    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
@@ -189,11 +274,11 @@
       '<button data-active class="' + (activeOnly ? 'on' : '') + '">Current owners only</button>';
     var yrs = data ? data.years[0] + ' to ' + data.years[data.years.length - 1] : '';
     return '<div class="rb-head"><h2>Record Book</h2><span class="rb-sub">' + esc(yrs) + '</span></div>' +
-      '<div class="rb-nav">' + nav + '</div><div class="rb-filters">' + fl + sel + '</div>' + inner;
+      '<div class="rb-nav">' + nav + '</div>' + (view === 'tx' ? '<div class="rb-filters">' + sel + '</div>' : '<div class="rb-filters">' + fl + sel + '</div>') + inner;
   }
 
   function render() {
-    var inner = view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
+    var inner = view === 'tx' ? viewTx() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     root.innerHTML = shell(inner + errs);
   }
@@ -209,6 +294,8 @@
     if (t.hasAttribute('data-view')) view = t.getAttribute('data-view');
     else if (t.hasAttribute('data-kind')) kind = t.getAttribute('data-kind');
     else if (t.hasAttribute('data-pts')) pts = t.getAttribute('data-pts');
+    else if (t.hasAttribute('data-txm')) txm = t.getAttribute('data-txm');
+    else if (t.hasAttribute('data-txs')) txs = t.getAttribute('data-txs');
     else if (t.hasAttribute('data-active')) activeOnly = !activeOnly;
     else return;
     render();
@@ -223,7 +310,7 @@
     root.addEventListener('click', onClick); root.addEventListener('change', onChange);
     window.DMDLHistory.onProgress(function () { if (!data) renderLoading(); });
     renderLoading();
-    window.DMDLHistory.load().then(function (d) { data = d; render(); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); }); } catch (e) {} }).catch(function (e) {
+    window.DMDLHistory.load().then(function (d) { data = d; render(); loadTx(); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); }); } catch (e) {} }).catch(function (e) {
       root.innerHTML = '<div class="rb-note">The record book could not load: ' + esc(e && e.message) + '</div>';
     });
     return true;
