@@ -89,6 +89,8 @@
     if (ov) return ov;
     var ls = data.seasons[data.years[data.years.length - 1]], cf = ls && ls.franchises[x.f];
     function ok(u) { return !!u && (u.indexOf(ls.league + '_franchise') < 0 || (cf && cf.ownerKey === k)); }
+    // 2014 teams only ever had helmets (no banner): show the helmet alone and keep 2014 as its own row.
+    if (x.y === 2014) return { helmet: ok(x.logo) ? x.logo : (ok(x.icon) ? x.icon : ''), banner: '', era: 'mfl2014' };
     return { helmet: ok(x.logo) ? x.logo : '', banner: ok(x.icon) ? x.icon : '', era: '' };
   }
   function bestArt(k) {
@@ -270,7 +272,7 @@
         '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div></div>' +
         '<div class="rb-cs"><b>' + rec(r.w, r.l, r.t) + '</b> <span>' + pct(r.pct) + ' regular season</span></div>' +
         (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
-        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zh="' + esc(t.helmet || '') + '" data-zb="' + esc(t.banner || '') + '">' + (t.helmet ? '<img class="hm" src="' + esc(t.helmet) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.banner ? '<img class="bn" src="' + esc(t.banner) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
+        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zh="' + esc(t.helmet || '') + '" data-zb="' + esc(t.banner || '') + '">' + (t.helmet ? '<img class="hm" src="' + esc(t.helmet) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.banner ? '<img class="bn" src="' + esc(t.banner) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + (t.helmet && !t.banner ? ' - helmet only' : '') + '</small></div>'; }).join('') + '</div></div>';
     }
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
     return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
