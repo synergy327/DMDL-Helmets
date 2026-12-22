@@ -20,7 +20,7 @@
   // Owner name fixes: lowercase letters and spaces only. Left side is merged into the right side.
   var OWNER_ALIASES = {
     'jad keileh': 'george keileh',                          // Jad helped run George's team; the team is George's
-    'ryan daddino and bobby jensen': 'bobby jensen'         // 2017 co-owner entry on Bobby's franchise
+    'ryan daddino and bobby jensen': 'ryan daddino'         // 2017 was Ryan's team; Bobby joined late (Mike, Dec 21)
   };
 
   var path = location.pathname, search = location.search;
@@ -191,7 +191,7 @@
         var f = s.franchises[id];
         f.ownerKey = ownerKey(f.owner);
         var o = data.owners[f.ownerKey] || (data.owners[f.ownerKey] = { key: f.ownerKey, display: f.owner, seasons: [] });
-        if (!OWNER_ALIASES[String(f.owner || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim()]) o.display = f.owner || o.display;
+        if (o.key === 'ryan daddino') o.display = 'Ryan Daddino'; else if (!OWNER_ALIASES[String(f.owner || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim()]) o.display = f.owner || o.display;
         o.seasons.push({ y: y, f: id, team: f.team, icon: f.icon, logo: f.logo });
       });
       // which games sit inside a playoff bracket
