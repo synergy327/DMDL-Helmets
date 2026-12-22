@@ -398,7 +398,8 @@
   }
   function onSort(th) {
     var t = th.closest('table'), c = +th.getAttribute('data-col'), key = t.getAttribute('data-sk'), st = sortState[key];
-    var numeric = false; var r = t.querySelectorAll('tr')[1]; if (r && r.children[c]) numeric = typeof cellVal(r.children[c]) === 'number';
+    var numeric = false, rs = t.querySelectorAll('tr');
+    for (var q = 1; q < rs.length && !numeric; q++) { if (rs[q].children[c]) { var cv = cellVal(rs[q].children[c]); if (cv !== null) { numeric = typeof cv === 'number'; break; } } }
     var d = st && st.c === c ? (st.d === 'd' ? 'a' : 'd') : (numeric ? 'd' : 'a');
     sortState[key] = { c: c, d: d };
     applySort(t, key, c, d);
