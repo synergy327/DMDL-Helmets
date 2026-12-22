@@ -46,6 +46,7 @@
     '#dmdl-records .act{color:' + P.black + ';background:' + P.amber + ';border-radius:3px;padding:1px 6px;font-size:11px;letter-spacing:1px;margin-left:6px}' +
     '#dmdl-records .rb-prog{height:6px;background:' + P.line + ';border-radius:3px;overflow:hidden;margin:8px 0}' +
     '#dmdl-records .rb-prog i{display:block;height:100%;background:' + P.red + '}' +
+    '#dmdl-records td.pg{min-width:34px;text-align:center;color:' + P.white + '}#dmdl-records td.pg-x{background:#1b181b}' +
     '#dmdl-records .rb-note{color:' + P.mute + ';font-size:12px;margin:8px 2px}' +
     '#dmdl-records .rb-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
     '#dmdl-records .rb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;padding:10px}' +
@@ -281,7 +282,7 @@
   }
 
   // ---------- transactions ----------
-  var tx = null, txm = 'trades', txs = 'season';
+  var tx = null, txm = 'trades', txs = 'season', pgAll = false;
   var TXM = [['trades', 'Trades'], ['adds', 'Adds'], ['moves', 'Total moves'], ['drops', 'Drops'], ['taxiir', 'Taxi and IR moves'], ['props', 'Trade proposals sent']];
   function cnt(x) { return String(x || '').split(',').filter(Boolean).length; }
   function aggregate(list) {
@@ -329,16 +330,63 @@
     });
     return out;
   }
+
+  function partnerData() {
+    var pair = {}, own = {};
+    function O(k) { return own[k] || (own[k] = { owner: k, n: 0, p: {} }); }
+    tx.seasons.forEach(function (s) {
+      var ds = data.seasons[s.year]; if (!ds) return;
+      s.trades.forEach(function (t) {
+        var a = ds.franchises[t[1]], b = ds.franchises[t[2]]; if (!a || !b) return;
+        var ka = a.ownerKey, kb = b.ownerKey; if (!ka || !kb || ka === kb) return;
+        var key = ka < kb ? ka + '||' + kb : kb + '||' + ka;
+        var q = pair[key] || (pair[key] = { a: ka < kb ? ka : kb, b: ka < kb ? kb : ka, n: 0, first: s.year, lastY: s.year });
+        q.n++; if (s.year < q.first) q.first = s.year; if (s.year > q.lastY) q.lastY = s.year;
+        var oa = O(ka), ob = O(kb); oa.n++; ob.n++; oa.p[kb] = (oa.p[kb] || 0) + 1; ob.p[ka] = (ob.p[ka] || 0) + 1;
+      });
+    });
+    return { pairs: Object.keys(pair).map(function (k) { return pair[k]; }), own: own };
+  }
+  function shortName(k) { var n = ownerName(k).split(/\s+/); return n.length > 1 ? n[0] + ' ' + n[n.length - 1].charAt(0) + '.' : n[0]; }
+  function viewPartners() {
+    var d = partnerData(), vis = function (k) { return shown(k) && (pgAll || isActive(k)); };
+    var pairs = d.pairs.filter(function (q) { return shown(q.a) && shown(q.b); }).sort(function (x, y) { return y.n - x.n || x.first - y.first; });
+    var top = pairs.slice(0, rows);
+    var t1 = table('Most trades between two owners', th(['#', 'Owner', 'Owner', '#Trades', '#First', '#Latest']),
+      top.map(function (q, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(q.a, false) + '</td><td>' + ownerCell(q.b, false) + '</td><td class="n hi">' + q.n + '</td><td class="n">' + q.first + '</td><td class="n">' + q.lastY + '</td></tr>'; }).join(''));
+    var sum = Object.keys(d.own).filter(shown).map(function (k) {
+      var o = d.own[k], ps = Object.keys(o.p).sort(function (x, y) { return o.p[y] - o.p[x]; }), tp = ps[0];
+      var never = Object.keys(d.own).length; return { owner: k, n: o.n, np: ps.length, top: tp, tn: tp ? o.p[tp] : 0 };
+    }).sort(function (x, y) { return y.n - x.n; }).slice(0, rows);
+    var t2 = table('Trades by owner and favorite partner', th(['#', 'Owner', '#Trades', '#Partners', 'Favorite partner', '#With them']),
+      sum.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n hi">' + r.n + '</td><td class="n">' + r.np + '</td><td>' + (r.top ? ownerCell(r.top, false) : '-') + '</td><td class="n">' + r.tn + '</td></tr>'; }).join(''));
+    var ks = Object.keys(d.own).filter(vis).sort(function (x, y) { return d.own[y].n - d.own[x].n; });
+    var mx = 1; ks.forEach(function (a) { ks.forEach(function (b) { if (a !== b && (d.own[a].p[b] || 0) > mx) mx = d.own[a].p[b]; }); });
+    var head = '<th></th>' + ks.map(function (k) { return '<th class="n" title="' + esc(ownerName(k)) + '">' + esc(shortName(k)) + '</th>'; }).join('') + '<th class="n">Total</th>';
+    var body = ks.map(function (a) {
+      var tot = 0;
+      var cells = ks.map(function (b) {
+        if (a === b) return '<td class="pg-x"></td>';
+        var v = d.own[a].p[b] || 0; tot += v;
+        return '<td class="n pg" style="' + (v ? 'background:rgba(246,167,60,' + (0.12 + 0.55 * v / mx).toFixed(2) + ')' : '') + '" title="' + esc(ownerName(a) + ' and ' + ownerName(b) + ': ' + v) + '">' + (v || '') + '</td>';
+      }).join('');
+      return '<tr><td>' + ownerCell(a, false) + '</td>' + cells + '<td class="n hi">' + tot + '</td></tr>';
+    }).join('');
+    var grid = '<div class="rb-box"><h3>Trade partner grid</h3><div class="rb-scroll"><table data-nosort="1"><tr>' + head + '</tr>' + body + '</table></div></div>';
+    var tog = '<div class="rb-filters"><button data-pall class="' + (pgAll ? 'on' : '') + '">' + (pgAll ? 'Showing all owners in the grid' : 'Grid: current owners only') + '</button></div>';
+    return t1 + t2 + tog + grid + '<div class="rb-note">Counts are completed trades between two owners, all seasons, grouped by owner (not team slot). The grid reads across: a number is how many trades the owner on the left made with the owner at the top. Darker gold means more trades.</div>';
+  }
   function viewTx() {
     if (!tx) return '<div class="rb-note">Loading transactions...</div>';
     var rowsAll = txRows().filter(function (r) { return shown(r.owner); });
     var mlabel = TXM.filter(function (m) { return m[0] === txm; })[0][1];
-    var sc = [['season', 'Owner by season'], ['all', 'Owner all-time'], ['years', 'League by year']].map(function (v) {
+    var sc = [['season', 'Owner by season'], ['all', 'Owner all-time'], ['years', 'League by year'], ['partners', 'Trade partners']].map(function (v) {
       return '<button data-txs="' + v[0] + '" class="' + (txs === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
     var mt = TXM.map(function (v) { return '<button data-txm="' + v[0] + '" class="' + (txm === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
-    var head = '<div class="rb-filters">' + sc + '</div>' + (txs === 'years' ? '' : '<div class="rb-filters">' + mt + '</div>');
+    var head = '<div class="rb-filters">' + sc + '</div>' + (txs === 'years' || txs === 'partners' ? '' : '<div class="rb-filters">' + mt + '</div>');
     var body = '';
+    if (txs === 'partners') return head + viewPartners();
     if (txs === 'season') {
       var l = rowsAll.slice().sort(function (a, b) { return b[txm] - a[txm] || a.y - b.y; }).slice(0, rows);
       body = table('Most ' + mlabel.toLowerCase() + ' in a season', th(['#', 'Owner', 'Season', '#' + mlabel]),
@@ -486,6 +534,7 @@
     else if (t.hasAttribute('data-pts')) pts = t.getAttribute('data-pts');
     else if (t.hasAttribute('data-txm')) txm = t.getAttribute('data-txm');
     else if (t.hasAttribute('data-txs')) txs = t.getAttribute('data-txs');
+    else if (t.hasAttribute('data-pall')) pgAll = !pgAll;
     else if (t.hasAttribute('data-active')) activeOnly = !activeOnly;
     else return;
     render();
