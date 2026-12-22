@@ -260,7 +260,8 @@
         '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zi="' + esc(t.icon || '') + '" data-zl="' + esc(t.logo || '') + '">' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.logo ? '<img class="bn" src="' + esc(t.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
     }
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
-    return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
+    return '<div class="rb-note"><a href="#" data-hof style="color:' + P.amber + ';text-decoration:none;border-bottom:1px solid ' + P.amber + '">Championship rafters: open the Hall of Fame tab</a></div>' +
+      '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
       '<div class="rb-box"><h3>Former owners</h3><div class="rb-cards">' + old.map(card).join('') + '</div></div>' +
       '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Records are regular season. Teams show every team name an owner ran, newest first.</div>';
   }
@@ -435,7 +436,16 @@
     ov.addEventListener('click', close); document.addEventListener('keydown', key);
   }
 
+  function openHof() {
+    var li = [].slice.call(document.querySelectorAll('li[id^=tab]')).filter(function (x) { return /hall of fame/i.test(x.textContent); })[0];
+    if (!li) return;
+    var n = li.id.replace('tab', '');
+    if (typeof window.show_tab === 'function') window.show_tab(n); else li.click();
+    var h = document.getElementById('tab' + n); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'center' });
+  }
+
   function onClick(e) {
+    if (e.target.closest && e.target.closest('a[data-hof]')) { e.preventDefault(); openHof(); return; }
     var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
     var t = e.target.closest('button'); if (!t || !data) return;
