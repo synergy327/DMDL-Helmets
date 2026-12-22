@@ -47,6 +47,15 @@
     '#dmdl-records .rb-prog i{display:block;height:100%;background:' + P.red + '}' +
     '#dmdl-records .rb-note{color:' + P.mute + ';font-size:12px;margin:8px 2px}' +
     '#dmdl-records .rb-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
+    '#dmdl-records .rb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;padding:10px}' +
+    '#dmdl-records .rb-card{background:#0f0d10;border:1px solid ' + P.line + ';border-radius:6px;padding:10px 12px}' +
+    '#dmdl-records .rb-ch{display:flex;align-items:center;gap:10px}' +
+    '#dmdl-records .rb-ch img{width:64px;height:24px;object-fit:contain}' +
+    '#dmdl-records .rb-cn{font-size:17px;letter-spacing:1px;text-transform:uppercase}' +
+    '#dmdl-records .rb-former{color:' + P.mute + ';font-size:10px;border:1px solid ' + P.line + ';border-radius:3px;padding:1px 5px;letter-spacing:1px}' +
+    '#dmdl-records .rb-cs{margin:8px 0 4px;color:' + P.mute + ';font-size:12px;text-transform:uppercase;letter-spacing:1px}#dmdl-records .rb-cs b{color:' + P.amberHi + ';font-size:16px;margin-right:6px}' +
+    '#dmdl-records .rb-ct{font-size:12px;color:' + P.silver + ';margin:4px 0 6px;line-height:1.5}' +
+    '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams img{width:24px;height:9px;object-fit:contain}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
     '@media(max-width:800px){#dmdl-records .rb-two{grid-template-columns:1fr}#dmdl-records h2{font-size:20px}#dmdl-records td,#dmdl-records th{padding:6px 8px}}';
 
   function style() {
@@ -81,11 +90,11 @@
   function viewOverall() {
     var list = calc.overall(data.games, kind).filter(function (o) { return shown(o.owner); });
     var yrs = data.years.slice().reverse();
-    var h = '<div class="rb-box"><h3>Overall record</h3><div class="rb-scroll"><table><tr><th>#</th><th>Owner</th><th class="n">W-L-T</th><th class="n">Pct</th><th class="n">GP</th><th class="n">PF</th><th class="n">PA</th>';
+    var h = '<div class="rb-box"><h3>Overall record</h3><div class="rb-scroll"><table><tr><th>#</th><th>Owner</th><th class="n">W-L-T</th><th class="n">Pct</th><th class="n">GP</th><th class="n">Titles</th><th class="n">PF</th><th class="n">PA</th>';
     yrs.forEach(function (y) { h += '<th class="n">' + y + '</th>'; });
     h += '</tr>';
     list.forEach(function (o, i) {
-      h += '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(o.owner) + '</td><td class="n hi">' + rec(o.w, o.l, o.t) + '</td><td class="n">' + pct(o.pct) + '</td><td class="n">' + o.gp + '</td><td class="n">' + Math.round(o.pf).toLocaleString() + '</td><td class="n">' + Math.round(o.pa).toLocaleString() + '</td>';
+      h += '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(o.owner) + '</td><td class="n hi">' + rec(o.w, o.l, o.t) + '</td><td class="n">' + pct(o.pct) + '</td><td class="n">' + o.gp + '</td><td class="n hi">' + (trophies(o.owner) || '') + '</td><td class="n">' + Math.round(o.pf).toLocaleString() + '</td><td class="n">' + Math.round(o.pa).toLocaleString() + '</td>';
       yrs.forEach(function (y) {
         var s = o.seasons[y];
         if (!s) { h += '<td class="n" style="color:' + P.line + '">-</td>'; return; }
@@ -178,6 +187,66 @@
   }
 
   // ---------- shell ----------
+  // ---------- titles (from the playoff brackets) ----------
+  var honorsCache = null, honorsFor = null;
+  function honors() {
+    if (honorsCache && honorsFor === data) return honorsCache;
+    var h = {}, byYear = [];
+    function add(k, type, y) { if (!k) return; var o = h[k] || (h[k] = { champ: [], second: [], third: [], queen: [] }); o[type].push(y); }
+    data.years.forEach(function (y) {
+      var s = data.seasons[y], row = { y: y };
+      (s.brackets || []).forEach(function (b) {
+        if (!b.rounds.length) return;
+        var lr = b.rounds.reduce(function (a, r) { return r.w > a.w ? r : a; }, b.rounds[0]);
+        var g = lr.g[0]; if (!g || (!g[1] && !g[3])) return;               // final not played yet
+        var wi = g[1] >= g[3] ? 0 : 2, li = wi === 0 ? 2 : 0;
+        var wo = (s.franchises[g[wi]] || {}).ownerKey, lo = (s.franchises[g[li]] || {}).ownerKey, t = b.title || '';
+        if (/champion/i.test(t)) { add(wo, 'champ', y); add(lo, 'second', y); row.champ = wo; row.second = lo; }
+        else if (/3rd/i.test(t)) { add(wo, 'third', y); row.third = wo; }
+        else if (/queen|suckoff/i.test(t + ' ' + (b.name || ''))) { add(wo, 'queen', y); row.queen = wo; }
+      });
+      byYear.push(row);
+    });
+    honorsCache = { by: h, years: byYear }; honorsFor = data;
+    return honorsCache;
+  }
+  function trophies(k) { var o = honors().by[k]; return o ? o.champ.length : 0; }
+
+  function viewOwners() {
+    var hn = honors().by, ov = calc.overall(data.games, 'reg'), rec0 = {};
+    ov.forEach(function (o) { rec0[o.owner] = o; });
+    var cy = data.years[data.years.length - 1];
+    var keys = Object.keys(data.owners).filter(function (k) { return k !== 'unknown' && rec0[k]; });
+    keys.sort(function (a, b) {
+      var aa = isActive(a) ? 1 : 0, bb = isActive(b) ? 1 : 0;
+      if (aa !== bb) return bb - aa;
+      return (rec0[b].gp || 0) - (rec0[a].gp || 0);
+    });
+    function card(k) {
+      var o = data.owners[k], r = rec0[k], ss = o.seasons.slice().sort(function (a, b) { return a.y - b.y; }), l = ss[ss.length - 1];
+      var img = l.logo || l.icon;
+      var teams = [];
+      ss.forEach(function (x) { var t = teams[teams.length - 1]; if (t && t.team === x.team && x.y - t.to <= 1) t.to = x.y; else teams.push({ team: x.team, icon: x.icon, from: x.y, to: x.y }); });
+      function yr(a, b) { return a === b ? '' + a : a + ' to ' + b; }
+      var hh = hn[k] || { champ: [], second: [], third: [], queen: [] };
+      var lines = [];
+      if (hh.champ.length) lines.push('<span class="hi">Diablo Bowl champion</span> ' + hh.champ.join(', '));
+      if (hh.second.length) lines.push('Runner-up ' + hh.second.join(', '));
+      if (hh.third.length) lines.push('Third place ' + hh.third.join(', '));
+      if (hh.queen.length) lines.push('Queen of the Suckoffs ' + hh.queen.join(', '));
+      var act = isActive(k);
+      return '<div class="rb-card"><div class="rb-ch">' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+        '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div></div>' +
+        '<div class="rb-cs"><b>' + rec(r.w, r.l, r.t) + '</b> <span>' + pct(r.pct) + ' regular season</span></div>' +
+        (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
+        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div>' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
+    }
+    var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
+    return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
+      '<div class="rb-box"><h3>Former owners</h3><div class="rb-cards">' + old.map(card).join('') + '</div></div>' +
+      '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Records are regular season. Teams show every team name an owner ran, newest first.</div>';
+  }
+
   // ---------- transactions ----------
   var tx = null, txm = 'trades', txs = 'season';
   var TXM = [['trades', 'Trades'], ['adds', 'Adds'], ['moves', 'Total moves'], ['drops', 'Drops'], ['taxiir', 'Taxi and IR moves'], ['props', 'Trade proposals sent']];
@@ -264,7 +333,7 @@
   }
 
   function shell(inner) {
-    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['tx', 'Transactions']].map(function (v) {
+    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
@@ -274,11 +343,11 @@
       '<button data-active class="' + (activeOnly ? 'on' : '') + '">Current owners only</button>';
     var yrs = data ? data.years[0] + ' to ' + data.years[data.years.length - 1] : '';
     return '<div class="rb-head"><h2>Record Book</h2><span class="rb-sub">' + esc(yrs) + '</span></div>' +
-      '<div class="rb-nav">' + nav + '</div>' + (view === 'tx' ? '<div class="rb-filters">' + sel + '</div>' : '<div class="rb-filters">' + fl + sel + '</div>') + inner;
+      '<div class="rb-nav">' + nav + '</div>' + (view === 'tx' || view === 'owners' ? (view === 'tx' ? '<div class="rb-filters">' + sel + '</div>' : '') : '<div class="rb-filters">' + fl + sel + '</div>') + inner;
   }
 
   function render() {
-    var inner = view === 'tx' ? viewTx() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
+    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     root.innerHTML = shell(inner + errs);
   }
