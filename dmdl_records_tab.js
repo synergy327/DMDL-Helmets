@@ -55,7 +55,8 @@
     '#dmdl-records .rb-former{color:' + P.mute + ';font-size:10px;border:1px solid ' + P.line + ';border-radius:3px;padding:1px 5px;letter-spacing:1px}' +
     '#dmdl-records .rb-cs{margin:8px 0 4px;color:' + P.mute + ';font-size:12px;text-transform:uppercase;letter-spacing:1px}#dmdl-records .rb-cs b{color:' + P.amberHi + ';font-size:16px;margin-right:6px}' +
     '#dmdl-records .rb-ct{font-size:12px;color:' + P.silver + ';margin:4px 0 6px;line-height:1.5}' +
-    '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams img{width:24px;height:9px;object-fit:contain}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
+    '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams img{width:24px;height:9px;object-fit:contain}#dmdl-records .rb-teams img.bn{width:56px;height:16px}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
+    '#dmdl-records th.srt{cursor:pointer;user-select:none}#dmdl-records th.srt:hover{color:' + P.white + '}#dmdl-records th.sd:after{content:" \\25BC";color:' + P.amber + '}#dmdl-records th.sa:after{content:" \\25B2";color:' + P.amber + '}' +
     '@media(max-width:800px){#dmdl-records .rb-two{grid-template-columns:1fr}#dmdl-records h2{font-size:20px}#dmdl-records td,#dmdl-records th{padding:6px 8px}}';
 
   function style() {
@@ -68,8 +69,22 @@
   function last(k) { var s = ownerObj(k).seasons; return s[s.length - 1] || {}; }
   function ownerName(k) { return ownerObj(k).display || k; }
   function shortName(k) { var n = ownerName(k).split(' '); return n.length > 1 ? n[0] + ' ' + n[n.length - 1].charAt(0) + '.' : n[0]; }
+  // MFL keeps one picture file per franchise slot, so an old season shows whatever the slot holds NOW.
+  // We only trust a picture from the league's current file set if the same owner still holds that slot.
+  // Missing art can be supplied with window.DMDL_TEAM_ART = { 'team name in lowercase': { icon: url, logo: url } }.
+  function art(k, x) {
+    var ov = (window.DMDL_TEAM_ART || {})[String(x.team || '').toLowerCase()];
+    var ls = data.seasons[data.years[data.years.length - 1]], cf = ls && ls.franchises[x.f];
+    function ok(u) { return !!u && (u.indexOf(ls.league + '_franchise') < 0 || (cf && cf.ownerKey === k)); }
+    return { icon: (ov && ov.icon) || (ok(x.icon) ? x.icon : ''), logo: (ov && ov.logo) || (ok(x.logo) ? x.logo : '') };
+  }
+  function bestArt(k) {
+    var ss = ownerObj(k).seasons;
+    for (var i = ss.length - 1; i >= 0; i--) { var a = art(k, ss[i]); if (a.icon) return a; }
+    return { icon: '', logo: '' };
+  }
   function ownerCell(k, team) {
-    var l = last(k), img = l.icon ? '<img src="' + esc(l.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '';
+    var l = last(k), img = bestArt(k).icon ? '<img src="' + esc(bestArt(k).icon) + '" alt="" onerror="this.style.display=\'none\'">' : '';
     return '<span class="own">' + img + '<span>' + esc(ownerName(k)) + (team === false ? '' : '<small>' + esc(l.team || '') + '</small>') + '</span></span>';
   }
   function isActive(k) { var s = ownerObj(k).seasons, y = data.years[data.years.length - 1]; return s.some(function (x) { return x.y === y; }); }
@@ -109,7 +124,7 @@
   function viewSeries() {
     var ov = calc.overall(data.games, kind).filter(function (o) { return shown(o.owner); });
     var m = calc.series(data.games, kind), keys = ov.map(function (o) { return o.owner; });
-    var h = '<div class="rb-box"><h3>Series record (head to head)</h3><div class="rb-scroll"><table><tr><th>Owner</th>';
+    var h = '<div class="rb-box"><h3>Series record (head to head)</h3><div class="rb-scroll"><table data-nosort="1"><tr><th>Owner</th>';
     keys.forEach(function (k) { h += '<th class="n" title="' + esc(ownerName(k)) + '">' + esc(shortName(k)) + '</th>'; });
     h += '<th class="n">Total</th></tr>';
     keys.forEach(function (a) {
@@ -224,9 +239,12 @@
     });
     function card(k) {
       var o = data.owners[k], r = rec0[k], ss = o.seasons.slice().sort(function (a, b) { return a.y - b.y; }), l = ss[ss.length - 1];
-      var img = l.logo || l.icon;
+      var ba = bestArt(k), img = ba.logo || ba.icon;
       var teams = [];
-      ss.forEach(function (x) { var t = teams[teams.length - 1]; if (t && String(t.team).toLowerCase().replace(/[^a-z0-9]/g, '') === String(x.team).toLowerCase().replace(/[^a-z0-9]/g, '') && x.y - t.to <= 1) t.to = x.y; else teams.push({ team: x.team, icon: x.icon, from: x.y, to: x.y }); });
+      ss.forEach(function (x) {
+        var a = art(k, x), t = teams[teams.length - 1], nm = function (v) { return String(v).toLowerCase().replace(/[^a-z0-9]/g, ''); };
+        if (t && nm(t.team) === nm(x.team) && t.icon === a.icon && t.logo === a.logo && x.y - t.to <= 1) t.to = x.y; else teams.push({ team: x.team, icon: a.icon, logo: a.logo, from: x.y, to: x.y });
+      });
       function yr(a, b) { return a === b ? '' + a : a + ' to ' + b; }
       var hh = hn[k] || { champ: [], second: [], third: [], queen: [] };
       var lines = [];
@@ -239,7 +257,7 @@
         '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div></div>' +
         '<div class="rb-cs"><b>' + rec(r.w, r.l, r.t) + '</b> <span>' + pct(r.pct) + ' regular season</span></div>' +
         (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
-        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div>' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
+        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div>' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.logo ? '<img class="bn" src="' + esc(t.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
     }
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
     return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
@@ -346,10 +364,51 @@
       '<div class="rb-nav">' + nav + '</div>' + (view === 'tx' || view === 'owners' ? (view === 'tx' ? '<div class="rb-filters">' + sel + '</div>' : '') : '<div class="rb-filters">' + fl + sel + '</div>') + inner;
   }
 
+  // ---------- click a column heading to sort (high to low first for numbers, again for low to high) ----------
+  var sortState = {};
+  function cellVal(td) {
+    var x = td.textContent.trim(), m = x.match(/^(\d+)-(\d+)-(\d+)$/);
+    if (m) { var g = +m[1] + +m[2] + +m[3]; return g ? (+m[1] + +m[3] / 2) / g : null; }
+    if (x === '' || x === '-') return null;
+    if (/^-?[\d,]*\.?\d+/.test(x)) return parseFloat(x.replace(/,/g, ''));
+    return x.toLowerCase();
+  }
+  function sortKey(t, i) { var h = t.closest('.rb-box'), h3 = h && h.querySelector('h3'); return view + '|' + txs + '|' + txm + '|' + (h3 ? h3.textContent : '') + '|' + i; }
+  function applySort(t, key, c, d) {
+    var trs = [].slice.call(t.querySelectorAll('tr')).slice(1), first = t.querySelector('tr').children;
+    var vals = trs.map(function (tr, i) { return { tr: tr, v: cellVal(tr.children[c] || tr), i: i }; });
+    vals.sort(function (a, b) {
+      if (a.v === null && b.v === null) return a.i - b.i;
+      if (a.v === null) return 1; if (b.v === null) return -1;
+      var r = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v));
+      return r ? (d === 'd' ? -r : r) : a.i - b.i;
+    });
+    vals.forEach(function (o) { t.appendChild(o.tr.parentNode === t ? o.tr : o.tr); });
+    [].forEach.call(first, function (th, j) { th.classList.remove('sd', 'sa'); if (j === c) th.classList.add(d === 'd' ? 'sd' : 'sa'); });
+  }
+  function enhanceTables() {
+    var ts = root.querySelectorAll('table');
+    [].forEach.call(ts, function (t, i) {
+      if (t.hasAttribute('data-nosort')) return;
+      var key = sortKey(t, i);
+      [].forEach.call(t.querySelector('tr').children, function (th, j) { th.classList.add('srt'); th.setAttribute('data-col', j); });
+      t.setAttribute('data-sk', key);
+      var st = sortState[key]; if (st) applySort(t, key, st.c, st.d);
+    });
+  }
+  function onSort(th) {
+    var t = th.closest('table'), c = +th.getAttribute('data-col'), key = t.getAttribute('data-sk'), st = sortState[key];
+    var numeric = false; var r = t.querySelectorAll('tr')[1]; if (r && r.children[c]) numeric = typeof cellVal(r.children[c]) === 'number';
+    var d = st && st.c === c ? (st.d === 'd' ? 'a' : 'd') : (numeric ? 'd' : 'a');
+    sortState[key] = { c: c, d: d };
+    applySort(t, key, c, d);
+  }
+
   function render() {
     var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     root.innerHTML = shell(inner + errs);
+    enhanceTables();
   }
 
   function renderLoading() {
@@ -359,6 +418,7 @@
   }
 
   function onClick(e) {
+    var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
     var t = e.target.closest('button'); if (!t || !data) return;
     if (t.hasAttribute('data-view')) view = t.getAttribute('data-view');
     else if (t.hasAttribute('data-kind')) kind = t.getAttribute('data-kind');
