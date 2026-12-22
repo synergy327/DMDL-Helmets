@@ -51,12 +51,12 @@
     '#dmdl-records .rb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;padding:10px}' +
     '#dmdl-records .rb-card{background:#0f0d10;border:1px solid ' + P.line + ';border-radius:6px;padding:10px 12px}' +
     '#dmdl-records .rb-ch{display:flex;align-items:center;gap:10px}' +
-    '#dmdl-records .rb-ch img{width:64px;height:24px;object-fit:contain}' +
+    '#dmdl-records .rb-ch img{width:48px;height:36px;object-fit:contain;flex:none}' +
     '#dmdl-records .rb-cn{font-size:17px;letter-spacing:1px;text-transform:uppercase}' +
     '#dmdl-records .rb-former{color:' + P.mute + ';font-size:10px;border:1px solid ' + P.line + ';border-radius:3px;padding:1px 5px;letter-spacing:1px}' +
     '#dmdl-records .rb-cs{margin:8px 0 4px;color:' + P.mute + ';font-size:12px;text-transform:uppercase;letter-spacing:1px}#dmdl-records .rb-cs b{color:' + P.amberHi + ';font-size:16px;margin-right:6px}' +
     '#dmdl-records .rb-ct{font-size:12px;color:' + P.silver + ';margin:4px 0 6px;line-height:1.5}' +
-    '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams div{flex-wrap:wrap}#dmdl-records .rb-teams img{width:46px;height:34px;object-fit:contain;cursor:zoom-in}#dmdl-records .rb-teams img.bn{width:104px;height:39px}#dmdl-records .rb-teams span{font-size:13px}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
+    '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams div{flex-wrap:wrap}#dmdl-records .rb-teams img{display:block;object-fit:contain;cursor:zoom-in;flex:none}#dmdl-records .rb-teams img.hm{width:46px;height:34px;order:1}#dmdl-records .rb-teams img.bn{width:104px;height:39px;order:2}#dmdl-records .rb-teams span{font-size:13px;order:3}#dmdl-records .rb-teams small{order:4}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
     '#dmdl-records th.srt{cursor:pointer;user-select:none}#dmdl-records th.srt:hover{color:' + P.white + '}#dmdl-records th.sd:after{content:" \\25BC";color:' + P.amber + '}#dmdl-records th.sa:after{content:" \\25B2";color:' + P.amber + '}' +
     '@media(max-width:800px){#dmdl-records .rb-two{grid-template-columns:1fr}#dmdl-records h2{font-size:20px}#dmdl-records td,#dmdl-records th{padding:6px 8px}}';
 
@@ -73,19 +73,31 @@
   // MFL keeps one picture file per franchise slot, so an old season shows whatever the slot holds NOW.
   // We only trust a picture from the league's current file set if the same owner still holds that slot.
   // Missing art can be supplied with window.DMDL_TEAM_ART = { 'team name in lowercase': { icon: url, logo: url } }.
+  function nmz(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function eraFor(team, y) {
+    var list = window.DMDL_TEAM_ART || [], n = nmz(team);
+    if (!Array.isArray(list)) list = Object.keys(list).map(function (t) { return { team: t, from: 0, to: 9999, helmet: list[t].icon || '', banner: list[t].logo || '' }; });
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i], en = nmz(e.team), to = e.to || e.from || 0;
+      if (en && (en === n || n.indexOf(en) === 0 || en.indexOf(n) === 0) && y >= (e.from || 0) && y <= to) return { era: en + '|' + (e.from || 0), helmet: e.helmet || '', banner: e.banner || '' };
+    }
+    return null;
+  }
+  // Returns { helmet, banner, era }. MFL stores the mini banner in its "icon" file and the helmet in its "logo" file.
   function art(k, x) {
-    var ov = (window.DMDL_TEAM_ART || {})[String(x.team || '').toLowerCase()];
+    var ov = eraFor(x.team, x.y);
+    if (ov) return ov;
     var ls = data.seasons[data.years[data.years.length - 1]], cf = ls && ls.franchises[x.f];
     function ok(u) { return !!u && (u.indexOf(ls.league + '_franchise') < 0 || (cf && cf.ownerKey === k)); }
-    return { icon: (ov && ov.icon) || (ok(x.icon) ? x.icon : ''), logo: (ov && ov.logo) || (ok(x.logo) ? x.logo : '') };
+    return { helmet: ok(x.logo) ? x.logo : '', banner: ok(x.icon) ? x.icon : '', era: '' };
   }
   function bestArt(k) {
     var ss = ownerObj(k).seasons;
-    for (var i = ss.length - 1; i >= 0; i--) { var a = art(k, ss[i]); if (a.icon) return a; }
-    return { icon: '', logo: '' };
+    for (var i = ss.length - 1; i >= 0; i--) { var a = art(k, ss[i]); if (a.helmet || a.banner) return a; }
+    return { helmet: '', banner: '', era: '' };
   }
   function ownerCell(k, team) {
-    var l = last(k), img = bestArt(k).icon ? '<img src="' + esc(bestArt(k).icon) + '" alt="" onerror="this.style.display=\'none\'">' : '';
+    var l = last(k), ba = bestArt(k), u = ba.banner || ba.helmet, img = u ? '<img src="' + esc(u) + '" alt="" onerror="this.style.display=\'none\'">' : '';
     return '<span class="own">' + img + '<span>' + esc(ownerName(k)) + (team === false ? '' : '<small>' + esc(l.team || '') + '</small>') + '</span></span>';
   }
   function isActive(k) { var s = ownerObj(k).seasons, y = data.years[data.years.length - 1]; return s.some(function (x) { return x.y === y; }); }
@@ -240,11 +252,11 @@
     });
     function card(k) {
       var o = data.owners[k], r = rec0[k], ss = o.seasons.slice().sort(function (a, b) { return a.y - b.y; }), l = ss[ss.length - 1];
-      var ba = bestArt(k), img = ba.logo || ba.icon;
+      var ba = bestArt(k), img = ba.helmet || ba.banner;
       var teams = [];
       ss.forEach(function (x) {
-        var a = art(k, x), t = teams[teams.length - 1], nm = function (v) { return String(v).toLowerCase().replace(/[^a-z0-9]/g, ''); };
-        if (t && nm(t.team) === nm(x.team) && x.y - t.to <= 1) { t.to = x.y; if (a.icon) t.icon = a.icon; if (a.logo) t.logo = a.logo; } else teams.push({ team: x.team, icon: a.icon, logo: a.logo, from: x.y, to: x.y });
+        var a = art(k, x), t = teams[teams.length - 1];
+        if (t && nmz(t.team) === nmz(x.team) && (t.era || '') === (a.era || '') && x.y - t.to <= 1) { t.to = x.y; if (a.helmet) t.helmet = a.helmet; if (a.banner) t.banner = a.banner; } else teams.push({ team: x.team, helmet: a.helmet, banner: a.banner, era: a.era, from: x.y, to: x.y });
       });
       function yr(a, b) { return a === b ? '' + a : a + ' to ' + b; }
       var hh = hn[k] || { champ: [], second: [], third: [], queen: [] };
@@ -258,12 +270,12 @@
         '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div></div>' +
         '<div class="rb-cs"><b>' + rec(r.w, r.l, r.t) + '</b> <span>' + pct(r.pct) + ' regular season</span></div>' +
         (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
-        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zi="' + esc(t.icon || '') + '" data-zl="' + esc(t.logo || '') + '">' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.logo ? '<img class="bn" src="' + esc(t.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
+        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zh="' + esc(t.helmet || '') + '" data-zb="' + esc(t.banner || '') + '">' + (t.helmet ? '<img class="hm" src="' + esc(t.helmet) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.banner ? '<img class="bn" src="' + esc(t.banner) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
     }
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
     return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
       '<div class="rb-box"><h3>Former owners</h3><div class="rb-cards">' + old.map(card).join('') + '</div></div>' +
-      '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Records are regular season. Teams show every team name an owner ran, newest first.</div>';
+      '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Records are regular season. Each team row shows a new helmet and banner whenever the art changed, newest first. 2014 teams only had helmets, so they show no banner. Click any picture to enlarge it.</div>';
   }
 
   // ---------- transactions ----------
@@ -411,6 +423,7 @@
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     root.innerHTML = shell(inner + errs);
     enhanceTables();
+    shapeAll();
   }
 
   function renderLoading() {
@@ -419,18 +432,35 @@
       '<div class="rb-prog"><i style="width:' + p + '%"></i></div><div class="rb-note">' + esc(s.msg || 'Starting') + '. The first visit takes a few minutes while we read every past season. After that it opens right away.</div>';
   }
 
+  // MFL files are not always where we expect (a helmet in the banner slot), so the shape of the picture decides what it is.
+  function shapeImg(im, zoomed) {
+    var w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) return;
+    var banner = w / h > 1.9;
+    if (zoomed) {
+      im.style.cssText = 'display:block;object-fit:contain;margin:0 auto;max-width:100%;order:' + (banner ? 2 : 1) + ';' + (banner ? 'width:420px;height:158px' : 'width:320px;height:237px');
+    } else { im.classList.remove('hm', 'bn'); im.classList.add(banner ? 'bn' : 'hm'); }
+  }
+  function shapeAll() {
+    [].forEach.call(root.querySelectorAll('.rb-teams img'), function (im) { if (im.complete) shapeImg(im, false); });
+  }
   function zoom(row) {
-    var ic = row.getAttribute('data-zi'), lg = row.getAttribute('data-zl'), ov = document.getElementById('rb-zoom');
+    var hm = row.getAttribute('data-zh'), bn = row.getAttribute('data-zb'), ov = document.getElementById('rb-zoom');
     if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'rb-zoom';
     ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,4,5,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
     var box = document.createElement('div');
     box.style.cssText = 'background:' + P.panel + ';border:1px solid ' + P.line + ';border-top:3px solid ' + P.red + ';border-radius:6px;padding:18px;max-width:560px;width:100%;text-align:center;font-family:Oswald,sans-serif;color:' + P.white;
-    var h = '<div style="font-size:22px;letter-spacing:.5px">' + esc(row.getAttribute('data-zt')) + '</div><div style="color:' + P.mute + ';font-size:14px;margin:2px 0 12px">' + esc(row.getAttribute('data-zy')) + '</div>';
-    if (ic) h += '<img src="' + esc(ic) + '" alt="" style="display:block;margin:0 auto 12px;max-width:100%;width:320px;height:auto">';
-    if (lg) h += '<img src="' + esc(lg) + '" alt="" style="display:block;margin:0 auto;max-width:100%;width:420px;height:auto">';
-    h += '<div style="color:' + P.mute + ';font-size:11px;margin-top:12px">Click anywhere or press Esc to close</div>';
-    box.innerHTML = h; ov.appendChild(box); document.body.appendChild(ov);
+    var h = '<div style="font-size:22px;letter-spacing:.5px">' + esc(row.getAttribute('data-zt')) + '</div><div style="color:' + P.mute + ';font-size:14px;margin:2px 0 12px">' + esc(row.getAttribute('data-zy')) + '</div>' +
+      '<div class="zi" style="display:flex;flex-direction:column;gap:12px;align-items:center"></div>' +
+      '<div style="color:' + P.mute + ';font-size:11px;margin-top:12px">' + (hm && !bn ? 'Helmet only (no banner that season). ' : '') + 'Click anywhere or press Esc to close</div>';
+    box.innerHTML = h;
+    var holder = box.querySelector('.zi');
+    [hm, bn].forEach(function (u) {
+      if (!u) return;
+      var im = document.createElement('img'); im.alt = ''; im.onload = function () { shapeImg(im, true); }; im.src = u; holder.appendChild(im);
+      if (im.complete) shapeImg(im, true);
+    });
+    ov.appendChild(box); document.body.appendChild(ov);
     var close = function () { ov.remove(); document.removeEventListener('keydown', key); };
     var key = function (ev) { if (ev.key === 'Escape') close(); };
     ov.addEventListener('click', close); document.addEventListener('keydown', key);
@@ -466,6 +496,7 @@
     calc = window.DMDLHistoryCalc;
     style();
     root.addEventListener('click', onClick); root.addEventListener('change', onChange);
+    root.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.rb-teams')) shapeImg(t, false); }, true);
     window.DMDLHistory.onProgress(function () { if (!data) renderLoading(); });
     renderLoading();
     window.DMDLHistory.load().then(function (d) { data = d; render(); loadTx(); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); }); } catch (e) {} }).catch(function (e) {
