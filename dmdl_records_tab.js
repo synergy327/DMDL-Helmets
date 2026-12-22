@@ -25,6 +25,7 @@
     '#dmdl-records .rb-sub{color:' + P.mute + ';font-size:12px;letter-spacing:1px;text-transform:uppercase}' +
     '#dmdl-records .rb-nav,#dmdl-records .rb-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}' +
     '#dmdl-records button,#dmdl-records select{font-family:inherit;font-size:13px;letter-spacing:1px;text-transform:uppercase;background:' + P.panel + ';color:' + P.silver + ';border:1px solid ' + P.line + ';border-radius:4px;padding:7px 12px;cursor:pointer}' +
+    '#dmdl-records button.rb-hof{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + ';font-weight:600}#dmdl-records button.rb-hof:hover{background:' + P.amberHi + '}' +
     '#dmdl-records button.on{background:' + P.red + ';color:#fff;border-color:' + P.red + '}' +
     '#dmdl-records .rb-filters button.on{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + '}' +
     '#dmdl-records .rb-box{background:' + P.panel + ';border:1px solid ' + P.line + ';border-radius:6px;margin:12px 0;overflow:hidden}' +
@@ -260,8 +261,7 @@
         '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zi="' + esc(t.icon || '') + '" data-zl="' + esc(t.logo || '') + '">' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.logo ? '<img class="bn" src="' + esc(t.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
     }
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
-    return '<div class="rb-note"><a href="#" data-hof style="color:' + P.amber + ';text-decoration:none;border-bottom:1px solid ' + P.amber + '">Championship rafters: open the Hall of Fame tab</a></div>' +
-      '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
+    return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
       '<div class="rb-box"><h3>Former owners</h3><div class="rb-cards">' + old.map(card).join('') + '</div></div>' +
       '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Records are regular season. Teams show every team name an owner ran, newest first.</div>';
   }
@@ -354,7 +354,7 @@
   function shell(inner) {
     var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
-    }).join('');
+    }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
       return '<button data-kind="' + v[0] + '" class="' + (kind === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
@@ -445,7 +445,7 @@
   }
 
   function onClick(e) {
-    if (e.target.closest && e.target.closest('a[data-hof]')) { e.preventDefault(); openHof(); return; }
+    if (e.target.closest && e.target.closest('[data-hof]')) { e.preventDefault(); openHof(); return; }
     var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
     var t = e.target.closest('button'); if (!t || !data) return;
