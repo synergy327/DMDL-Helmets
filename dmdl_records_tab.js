@@ -226,7 +226,7 @@
       var o = data.owners[k], r = rec0[k], ss = o.seasons.slice().sort(function (a, b) { return a.y - b.y; }), l = ss[ss.length - 1];
       var img = l.logo || l.icon;
       var teams = [];
-      ss.forEach(function (x) { var t = teams[teams.length - 1]; if (t && t.team === x.team && x.y - t.to <= 1) t.to = x.y; else teams.push({ team: x.team, icon: x.icon, from: x.y, to: x.y }); });
+      ss.forEach(function (x) { var t = teams[teams.length - 1]; if (t && String(t.team).toLowerCase().replace(/[^a-z0-9]/g, '') === String(x.team).toLowerCase().replace(/[^a-z0-9]/g, '') && x.y - t.to <= 1) t.to = x.y; else teams.push({ team: x.team, icon: x.icon, from: x.y, to: x.y }); });
       function yr(a, b) { return a === b ? '' + a : a + ' to ' + b; }
       var hh = hn[k] || { champ: [], second: [], third: [], queen: [] };
       var lines = [];
