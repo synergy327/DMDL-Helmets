@@ -55,7 +55,7 @@
     '#dmdl-records .rb-former{color:' + P.mute + ';font-size:10px;border:1px solid ' + P.line + ';border-radius:3px;padding:1px 5px;letter-spacing:1px}' +
     '#dmdl-records .rb-cs{margin:8px 0 4px;color:' + P.mute + ';font-size:12px;text-transform:uppercase;letter-spacing:1px}#dmdl-records .rb-cs b{color:' + P.amberHi + ';font-size:16px;margin-right:6px}' +
     '#dmdl-records .rb-ct{font-size:12px;color:' + P.silver + ';margin:4px 0 6px;line-height:1.5}' +
-    '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams img{width:24px;height:9px;object-fit:contain}#dmdl-records .rb-teams img.bn{width:56px;height:16px}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
+    '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams div{flex-wrap:wrap}#dmdl-records .rb-teams img{width:46px;height:34px;object-fit:contain;cursor:zoom-in}#dmdl-records .rb-teams img.bn{width:104px;height:39px}#dmdl-records .rb-teams span{font-size:13px}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
     '#dmdl-records th.srt{cursor:pointer;user-select:none}#dmdl-records th.srt:hover{color:' + P.white + '}#dmdl-records th.sd:after{content:" \\25BC";color:' + P.amber + '}#dmdl-records th.sa:after{content:" \\25B2";color:' + P.amber + '}' +
     '@media(max-width:800px){#dmdl-records .rb-two{grid-template-columns:1fr}#dmdl-records h2{font-size:20px}#dmdl-records td,#dmdl-records th{padding:6px 8px}}';
 
@@ -257,7 +257,7 @@
         '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div></div>' +
         '<div class="rb-cs"><b>' + rec(r.w, r.l, r.t) + '</b> <span>' + pct(r.pct) + ' regular season</span></div>' +
         (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
-        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div>' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.logo ? '<img class="bn" src="' + esc(t.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
+        '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zi="' + esc(t.icon || '') + '" data-zl="' + esc(t.logo || '') + '">' + (t.icon ? '<img src="' + esc(t.icon) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.logo ? '<img class="bn" src="' + esc(t.logo) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + '</small></div>'; }).join('') + '</div></div>';
     }
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
     return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
@@ -368,7 +368,7 @@
   var sortState = {};
   function cellVal(td) {
     var x = td.textContent.trim(), m = x.match(/^(\d+)-(\d+)-(\d+)$/);
-    if (m) { var g = +m[1] + +m[2] + +m[3]; return g ? (+m[1] + +m[3] / 2) / g : null; }
+    if (m) { var g = +m[1] + +m[2] + +m[3]; return g ? (+m[1] + +m[3] / 2) + ((+m[1] + +m[3] / 2) / g) / 10 : null; }
     if (x === '' || x === '-') return null;
     if (/^-?[\d,]*\.?\d+/.test(x)) return parseFloat(x.replace(/,/g, ''));
     return x.toLowerCase();
@@ -418,7 +418,25 @@
       '<div class="rb-prog"><i style="width:' + p + '%"></i></div><div class="rb-note">' + esc(s.msg || 'Starting') + '. The first visit takes a few minutes while we read every past season. After that it opens right away.</div>';
   }
 
+  function zoom(row) {
+    var ic = row.getAttribute('data-zi'), lg = row.getAttribute('data-zl'), ov = document.getElementById('rb-zoom');
+    if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'rb-zoom';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,4,5,.88);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:' + P.panel + ';border:1px solid ' + P.line + ';border-top:3px solid ' + P.red + ';border-radius:6px;padding:18px;max-width:560px;width:100%;text-align:center;font-family:Oswald,sans-serif;color:' + P.white;
+    var h = '<div style="font-size:22px;letter-spacing:.5px">' + esc(row.getAttribute('data-zt')) + '</div><div style="color:' + P.mute + ';font-size:14px;margin:2px 0 12px">' + esc(row.getAttribute('data-zy')) + '</div>';
+    if (ic) h += '<img src="' + esc(ic) + '" alt="" style="display:block;margin:0 auto 12px;max-width:100%;width:320px;height:auto">';
+    if (lg) h += '<img src="' + esc(lg) + '" alt="" style="display:block;margin:0 auto;max-width:100%;width:420px;height:auto">';
+    h += '<div style="color:' + P.mute + ';font-size:11px;margin-top:12px">Click anywhere or press Esc to close</div>';
+    box.innerHTML = h; ov.appendChild(box); document.body.appendChild(ov);
+    var close = function () { ov.remove(); document.removeEventListener('keydown', key); };
+    var key = function (ev) { if (ev.key === 'Escape') close(); };
+    ov.addEventListener('click', close); document.addEventListener('keydown', key);
+  }
+
   function onClick(e) {
+    var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
     var t = e.target.closest('button'); if (!t || !data) return;
     if (t.hasAttribute('data-view')) view = t.getAttribute('data-view');
