@@ -533,11 +533,18 @@
   }
 
   // ---------- Season records (MFL's own Season Records report, read live) ----------
+  var recIdx = null;
+  function ownerByRecord(y, w, l, ti, pf) {
+    if (!recIdx) recIdx = calc.overall(data.games, 'reg');
+    var hit = [];
+    recIdx.forEach(function (o) { var q = o.seasons[y]; if (q && q.w === w && q.l === l && q.t === ti && Math.abs(q.pf - pf) < 0.1) hit.push(o.owner); });
+    return hit.length === 1 ? hit[0] : '';
+  }
   var ssort = 'TPS', sdir = 'MOST', sq = {}, sbusy = false, serr = '';
   async function loadSeasons() {
     var key = ssort + sdir; if (sq[key] || sbusy) return; sbusy = true; serr = '';
     try {
-      var y = data.years[data.years.length - 1], r = await fetch('/' + y + '/options?L=' + (window.DMDL_HISTORY_LEAGUE || '22116') + '&O=204&MOST=' + (sdir === 'MOST' ? 'most' : 'least') + '&SORT=' + ssort, { credentials: 'same-origin' }); if (!r.ok) throw new Error('http ' + r.status);
+      var y = data.years[data.years.length - 1], r = await fetch('/' + y + '/options?L=' + (window.DMDL_HISTORY_LEAGUE || '22116') + '&O=204&MOST_LEAST=' + sdir + '&SORT=' + ssort, { credentials: 'same-origin' }); if (!r.ok) throw new Error('http ' + r.status);
       var d = new DOMParser().parseFromString(await r.text(), 'text/html'), out = [];
       [].slice.call(d.querySelectorAll('table.report tr')).forEach(function (tr) {
         var c = tr.cells; if (!c || c.length < 8 || tr.querySelector('th')) return;
@@ -558,8 +565,8 @@
     }
     var nm = (sorts.filter(function (v) { return v[0] === ssort; })[0] || [0, ''])[1].toLowerCase();
     var body = l.slice(0, rows).map(function (x, i) {
-      var ok = ownerByTeam(x.y, x.t);
-      return '<tr><td class="rk">' + (i + 1) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.t) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '-' + x.l + (x.ti ? '-' + x.ti : '') + '</td><td class="n' + (ssort === 'TPS' ? ' hi' : '') + '">' + x.pf.toFixed(2) + '</td><td class="n' + (ssort === 'OPPTPS' ? ' hi' : '') + '">' + x.pa.toFixed(2) + '</td></tr>';
+      var ok = (x.t ? ownerByTeam(x.y, x.t) : '') || ownerByRecord(x.y, x.w, x.l, x.ti, x.pf);
+      return '<tr><td class="rk">' + (i + 1) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + (x.t ? esc(x.t) : '<small>name missing in MFL</small>') + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '-' + x.l + (x.ti ? '-' + x.ti : '') + '</td><td class="n' + (ssort === 'TPS' ? ' hi' : '') + '">' + x.pf.toFixed(2) + '</td><td class="n' + (ssort === 'OPPTPS' ? ' hi' : '') + '">' + x.pa.toFixed(2) + '</td></tr>';
     }).join('');
     return bar + table((sdir === 'MOST' ? 'Most ' : 'Least ') + nm + ' in a season', th(['#', 'Owner', 'Team that year', '#Season', '#Record', '#Points for', '#Points against']), body) +
       '<div class="rb-note">Read live from MFL\'s own Season Records report, so it is always current. Use the Top N menu above to show more rows. The owner comes from matching the team name for that season.</div>';
