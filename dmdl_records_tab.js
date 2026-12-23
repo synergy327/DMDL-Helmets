@@ -382,24 +382,32 @@
   function pnLoad() { if (pn) return; try { pn = JSON.parse(localStorage.getItem('dmdl_pnames') || '{}') || {}; } catch (e) { pn = {}; } }
   async function pnFetch() {
     if (pnBusy || !tx) return; pnLoad();
-    var need = {}; tx.seasons.forEach(function (s) { s.trades.forEach(function (t) { (t[3] + ',' + t[4]).split(',').forEach(function (x) { if (/^\d+$/.test(x) && !pn[x]) need[x] = 1; }); }); });
+    var need = {}; tx.seasons.forEach(function (s) { s.trades.forEach(function (t) { (t[3] + ',' + t[4]).split(',').forEach(function (x) { if (/^\d+$/.test(x) && pn[x] === undefined) need[x] = 1; }); }); });
     var ids = Object.keys(need); if (!ids.length) return;
     pnBusy = true;
-    var cy = data.years[data.years.length - 1], lg = data.seasons[cy].league;
+    var cy = data.years[data.years.length - 1];
+    // MFL drops retired players from newer player lists, so older seasons are asked for whatever is still missing
+    var passes = [cy, 2019, 2016, 2015, 2014].filter(function (y, i, a) { return data.seasons[y] && a.indexOf(y) === i; });
     try {
-      for (var i = 0; i < ids.length; i += 150) {
-        var j = await (await fetch('/' + cy + '/export?TYPE=players&L=' + lg + '&PLAYERS=' + ids.slice(i, i + 150).join(',') + '&JSON=1', { credentials: 'include' })).json();
-        [].concat((j.players && j.players.player) || []).forEach(function (p) {
-          var n = String(p.name || '').split(', '); pn[p.id] = (n.length > 1 ? n[1] + ' ' + n[0] : n[0]) + ' (' + (p.position || '?') + ')';
-        });
+      for (var q = 0; q < passes.length && ids.length; q++) {
+        var y = passes[q], lg = data.seasons[y].league;
+        for (var i = 0; i < ids.length; i += 150) {
+          var txt = await (await fetch('/' + y + '/export?TYPE=players&L=' + lg + '&PLAYERS=' + ids.slice(i, i + 150).join(',') + '&JSON=1', { credentials: 'include' })).text(), j = {};
+          try { j = JSON.parse(txt); } catch (e) {}
+          [].concat((j.players && j.players.player) || []).forEach(function (p) {
+            var n = String(p.name || '').split(', '); pn[p.id] = (n.length > 1 ? n[1] + ' ' + n[0] : n[0]) + ' (' + (p.position || '?') + ')';
+          });
+        }
+        ids = ids.filter(function (x) { return !pn[x]; });
       }
+      ids.forEach(function (x) { pn[x] = ''; });
       try { localStorage.setItem('dmdl_pnames', JSON.stringify(pn)); } catch (e) {}
     } catch (e) {}
     pnBusy = false; if (view === 'tx' && txs === 'trades') render();
   }
   function itemLabel(x, year) {
     var m;
-    if (/^\d+$/.test(x)) return esc((pn && pn[x]) || ('Player ' + x));
+    if (/^\d+$/.test(x)) return esc((pn && pn[x]) || ('Player ' + x + (pn && pn[x] === '' ? ' (name not in MFL)' : '')));
     if ((m = x.match(/^FP_(\d+)_(\d+)_(\d+)$/))) {
       var ds = data.seasons[+m[2]] || data.seasons[data.years[data.years.length - 1]], f = ds && ds.franchises[m[1]];
       return m[2] + ' round ' + m[3] + ' pick' + (f ? ' (from ' + esc(ownerName(f.ownerKey)) + ')' : '');
