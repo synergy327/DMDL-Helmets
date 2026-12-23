@@ -285,7 +285,7 @@
   }
 
   // ---------- transactions ----------
-  var tx = null, txm = 'trades', txs = 'season', pgAll = false, tlY = '', tlA = '', tlB = '', pn = null, pnBusy = false;
+  var tx = null, txm = 'trades', txs = 'season', pgAll = false, pst = '', ppos = '', tlY = '', tlA = '', tlB = '', pn = null, pnBusy = false;
   var TXM = [['trades', 'Trades'], ['adds', 'Adds'], ['moves', 'Total moves'], ['drops', 'Drops'], ['taxiir', 'Taxi and IR moves'], ['props', 'Trade proposals sent']];
   function cnt(x) { return String(x || '').split(',').filter(Boolean).length; }
   function aggregate(list) {
@@ -501,6 +501,52 @@
     return f + '<div class="rb-box"><h3>Trades (' + l.length + ')</h3><div class="rb-scroll"><table data-nosort="1"><tr>' + th(['Date', 'Owner', 'Sent', 'Owner', 'Sent']) + '</tr>' + (body || '<tr><td colspan="5">No trades match.</td></tr>') + '</table></div></div>' +
       '<div class="rb-note">Newest first. Dates are Pacific time. ' + (filtered ? '' : 'Showing the latest ' + shownRows.length + ' (change Top N above, or pick a season or owner to see every match). ') + 'Each owner column is the owner who sent the items next to it. Picks show the owner of the team slot the pick started with. Player names load once and are saved in your browser.</div>';
   }
+
+  // ---------- Player records (MFL's own Player Records report, read live and shown in our style) ----------
+  var pyr = '', pcnt = 25, pq = {}, pbusy = false, perr = '';
+  function pUrl() {
+    var y = data.years[data.years.length - 1], q = '/' + y + '/options?L=' + (window.DMDL_HISTORY_LEAGUE || '22116') + '&O=157&COUNT=' + pcnt;
+    if (pyr) q += '&YEAR=' + pyr; if (pst) q += '&STATUS=' + pst; if (ppos) q += '&POSITION=' + ppos; return q;
+  }
+  function ownerByTeam(y, team) {
+    var ds = data.seasons[y]; if (!ds) return ''; var t = String(team || '').trim().toLowerCase();
+    for (var id in ds.franchises) { var f = ds.franchises[id]; if (String(f.team || '').trim().toLowerCase() === t) return f.ownerKey; }
+    return '';
+  }
+  async function loadPlayers() {
+    var u = pUrl(); if (pq[u] || pbusy) return; pbusy = true; perr = '';
+    try {
+      var r = await fetch(u, { credentials: 'same-origin' }); if (!r.ok) throw new Error('http ' + r.status);
+      var d = new DOMParser().parseFromString(await r.text(), 'text/html'), out = [];
+      [].slice.call(d.querySelectorAll('table.report tr')).forEach(function (tr) {
+        var c = tr.cells; if (!c || c.length < 7 || tr.querySelector('th')) return;
+        var pl = c[2].textContent.trim().replace(/\s+/g, ' '), tk = pl.split(' '), pos = tk.pop(), nfl = tk.pop(), nm = tk.join(' ').split(', ');
+        var st = c[5].textContent.trim().replace(/\s+/g, ' '), m = st.match(/^(.*) - (NS|S)$/);
+        out.push({ rk: parseInt(c[1].textContent, 10) || '', name: nm.length > 1 ? nm[1] + ' ' + nm[0] : nm[0], pos: pos, nfl: nfl, y: +c[3].textContent, w: +c[4].textContent, team: m ? m[1] : st, s: m ? m[2] : '', pts: c[6].textContent.trim() });
+      });
+      if (!out.length) throw new Error('empty'); pq[u] = out;
+    } catch (e) { perr = 'MFL did not answer just now. Wait a moment and press Try again.'; }
+    pbusy = false; if (view === 'players') render();
+  }
+  function viewPlayers() {
+    var u = pUrl(), l = pq[u];
+    var yrs = '<select data-pyr><option value="">All years</option>' + data.years.slice().reverse().map(function (y) { return '<option value="' + y + '"' + (String(pyr) === String(y) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>';
+    var sts = [['', 'Any status'], ['S', 'Starters'], ['NS', 'Non-starters']].map(function (v) { return '<button data-pst="' + v[0] + '" class="' + (pst === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
+    var psel = '<select data-ppos><option value="">All positions</option>' + ['QB', 'RB', 'WR', 'TE', 'PK'].map(function (q) { return '<option value="' + q + '"' + (ppos === q ? ' selected' : '') + '>' + q + '</option>'; }).join('') + '</select>';
+    var csel = '<select data-pcnt>' + [25, 50, 100].map(function (n) { return '<option value="' + n + '"' + (pcnt === n ? ' selected' : '') + '>Top ' + n + '</option>'; }).join('') + '</select>';
+    var bar = '<div class="rb-filters">' + sts + yrs + psel + csel + '</div>', body;
+    if (!l) {
+      if (!pbusy && !perr) loadPlayers();
+      body = perr ? '<div class="rb-note">' + esc(perr) + ' <button data-pretry>Try again</button></div>' : '<div class="rb-note">Loading from MFL...</div>';
+    } else {
+      body = table('Most points by a player in a single week', th(['#', 'Player', 'Pos', 'NFL', 'Owner', 'Team that year', '#Season', '#Week', '#Points']),
+        l.map(function (x, i) {
+          var ok = ownerByTeam(x.y, x.team);
+          return '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(x.name) + (x.s === 'NS' ? ' <small>bench</small>' : '') + '</td><td>' + esc(x.pos) + '</td><td>' + esc(x.nfl) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.team) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '</td><td class="n hi">' + esc(x.pts) + '</td></tr>';
+        }).join(''));
+    }
+    return bar + body + '<div class="rb-note">Read live from MFL\'s own Player Records report, so it is always current. The owner comes from matching the team name for that season. Bench means the player was not started that week.</div>';
+  }
   function viewTx() {
     if (!tx) return '<div class="rb-note">Loading transactions...</div>';
     var rowsAll = txRows().filter(function (r) { return shown(r.owner); });
@@ -540,7 +586,7 @@
   }
 
   function shell(inner) {
-    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['tx', 'Transactions']].map(function (v) {
+    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
@@ -595,7 +641,7 @@
   }
 
   function render() {
-    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
+    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     root.innerHTML = shell(inner + errs);
     enhanceTables();
@@ -661,6 +707,8 @@
     else if (t.hasAttribute('data-pts')) pts = t.getAttribute('data-pts');
     else if (t.hasAttribute('data-txm')) txm = t.getAttribute('data-txm');
     else if (t.hasAttribute('data-txs')) txs = t.getAttribute('data-txs');
+    else if (t.hasAttribute('data-pst')) pst = t.getAttribute('data-pst');
+    else if (t.hasAttribute('data-pretry')) { perr = ''; }
     else if (t.hasAttribute('data-pall')) pgAll = !pgAll;
     else if (t.hasAttribute('data-active')) activeOnly = !activeOnly;
     else return;
@@ -669,6 +717,9 @@
   function onChange(e) {
     var t = e.target; if (!t.hasAttribute) return;
     if (t.hasAttribute('data-rows')) { rows = parseInt(t.value, 10); render(); }
+    else if (t.hasAttribute('data-ppos')) { ppos = t.value; render(); }
+    else if (t.hasAttribute('data-pyr')) { pyr = t.value; render(); }
+    else if (t.hasAttribute('data-pcnt')) { pcnt = parseInt(t.value, 10); render(); }
     else if (t.hasAttribute('data-tly')) { tlY = t.value; render(); }
     else if (t.hasAttribute('data-tla')) { tlA = t.value; render(); }
     else if (t.hasAttribute('data-tlb')) { tlB = t.value; render(); }
