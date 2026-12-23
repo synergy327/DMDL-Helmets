@@ -387,7 +387,7 @@
     pnBusy = true;
     var cy = data.years[data.years.length - 1];
     // MFL drops retired players from newer player lists, so older seasons are asked for whatever is still missing
-    var passes = [cy, 2019, 2016, 2015, 2014].filter(function (y, i, a) { return data.seasons[y] && a.indexOf(y) === i; });
+    var passes = [cy, 2024, 2022, 2020, 2019, 2016, 2015, 2014].filter(function (y, i, a) { return data.seasons[y] && a.indexOf(y) === i; });
     try {
       for (var q = 0; q < passes.length && ids.length; q++) {
         var y = passes[q], lg = data.seasons[y].league;
