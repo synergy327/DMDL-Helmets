@@ -502,6 +502,36 @@
       '<div class="rb-note">Newest first. Dates are Pacific time. ' + (filtered ? '' : 'Showing the latest ' + shownRows.length + ' (change Top N above, or pick a season or owner to see every match). ') + 'Each owner column is the owner who sent the items next to it. Picks show the owner of the team slot the pick started with. Player names load once and are saved in your browser.</div>';
   }
 
+  // ---------- Awards (MFL's own League Awards report, read live) ----------
+  var aw = null, awBusy = false, awErr = '';
+  async function loadAwards() {
+    if (aw || awBusy) return; awBusy = true; awErr = '';
+    try {
+      var y = data.years[data.years.length - 1], r = await fetch('/' + y + '/options?L=' + (window.DMDL_HISTORY_LEAGUE || '22116') + '&O=202', { credentials: 'same-origin' }); if (!r.ok) throw new Error('http ' + r.status);
+      var d = new DOMParser().parseFromString(await r.text(), 'text/html'), out = [];
+      [].slice.call(d.querySelectorAll('table.report tr')).forEach(function (tr) {
+        var c = tr.cells; if (!c || c.length < 3 || tr.querySelector('th')) return;
+        out.push({ y: +c[0].textContent, a: c[1].textContent.trim(), t: c[2].textContent.trim(), n: c[3] ? c[3].textContent.trim() : '' });
+      });
+      if (!out.length) throw new Error('empty'); aw = out;
+    } catch (e) { awErr = 'MFL did not answer just now. Wait a moment and press Try again.'; }
+    awBusy = false; if (view === 'awards') render();
+  }
+  function viewAwards() {
+    if (!aw) {
+      if (!awBusy && !awErr) loadAwards();
+      return awErr ? '<div class="rb-note">' + esc(awErr) + ' <button data-awretry>Try again</button></div>' : '<div class="rb-note">Loading from MFL...</div>';
+    }
+    var order = {}, titles = [];
+    aw.forEach(function (x) { if (order[x.a] === undefined) { order[x.a] = titles.length; titles.push(x.a); } });
+    var body = aw.map(function (x) {
+      var ok = ownerByTeam(x.y, x.t);
+      return '<tr><td class="n">' + x.y + '</td><td>' + esc(x.a) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.n) + '</td></tr>';
+    }).join('');
+    return table('League awards', th(['#Season', 'Award', 'Owner', 'Team that year', 'Comments']), body) +
+      '<div class="rb-note">Read live from MFL\'s own League Awards report. MFL lists only the awards the commissioner has entered, so some seasons have fewer awards than others. The owner comes from matching the team name for that season.</div>';
+  }
+
   // ---------- Player records (MFL's own Player Records report, read live and shown in our style) ----------
   var pyr = '', pcnt = 25, pq = {}, pbusy = false, perr = '';
   function pUrl() {
@@ -586,7 +616,7 @@
   }
 
   function shell(inner) {
-    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['tx', 'Transactions']].map(function (v) {
+    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
@@ -641,7 +671,7 @@
   }
 
   function render() {
-    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
+    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'awards' ? viewAwards() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     root.innerHTML = shell(inner + errs);
     enhanceTables();
@@ -709,6 +739,7 @@
     else if (t.hasAttribute('data-txs')) txs = t.getAttribute('data-txs');
     else if (t.hasAttribute('data-pst')) pst = t.getAttribute('data-pst');
     else if (t.hasAttribute('data-pretry')) { perr = ''; }
+    else if (t.hasAttribute('data-awretry')) { awErr = ''; }
     else if (t.hasAttribute('data-pall')) pgAll = !pgAll;
     else if (t.hasAttribute('data-active')) activeOnly = !activeOnly;
     else return;
