@@ -392,17 +392,18 @@
       for (var q = 0; q < passes.length && ids.length; q++) {
         var y = passes[q], lg = data.seasons[y].league;
         for (var i = 0; i < ids.length; i += 150) {
-          var txt = await (await fetch('/' + y + '/export?TYPE=players&L=' + lg + '&PLAYERS=' + ids.slice(i, i + 150).join(',') + '&JSON=1', { credentials: 'include' })).text(), j = {};
-          try { j = JSON.parse(txt); } catch (e) {}
+          var resp = await fetch('/' + y + '/export?TYPE=players&L=' + lg + '&PLAYERS=' + ids.slice(i, i + 150).join(',') + '&JSON=1', { credentials: 'include' }), j = {};
+          if (!resp.ok) throw new Error('mfl ' + resp.status);          // rate limited: keep what we have, try again next visit
+          try { j = JSON.parse(await resp.text()); } catch (e) {}
           [].concat((j.players && j.players.player) || []).forEach(function (p) {
             var n = String(p.name || '').split(', '); pn[p.id] = (n.length > 1 ? n[1] + ' ' + n[0] : n[0]) + ' (' + (p.position || '?') + ')';
           });
         }
         ids = ids.filter(function (x) { return !pn[x]; });
       }
-      ids.forEach(function (x) { pn[x] = ''; });
-      try { localStorage.setItem('dmdl_pnames', JSON.stringify(pn)); } catch (e) {}
+      ids.forEach(function (x) { pn[x] = ''; });          // asked every season, MFL has no name: remember that
     } catch (e) {}
+    try { localStorage.setItem('dmdl_pnames', JSON.stringify(pn)); } catch (e) {}
     pnBusy = false; if (view === 'tx' && txs === 'trades') render();
   }
   function itemLabel(x, year) {
