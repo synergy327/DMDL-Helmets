@@ -48,6 +48,8 @@
     '#dmdl-records .rb-prog i{display:block;height:100%;background:' + P.red + '}' +
     '#dmdl-records td.pg{min-width:34px;text-align:center;color:' + P.white + '}#dmdl-records td.pg-x{background:#1b181b}' +
     '#dmdl-records td.tl-i{white-space:normal;min-width:150px;line-height:1.35}#dmdl-records td.tl-w{color:' + P.mute + '}' +
+    '#dmdl-records .tpl{cursor:pointer}#dmdl-records span.tpl:hover{text-decoration:underline;text-decoration-color:' + P.amber + '}#dmdl-records td.tpl:hover{outline:2px solid ' + P.amberHi + ';outline-offset:-2px}' +
+    '#dmdl-records .rb-tpb{margin-left:auto;font-size:12px;padding:5px 10px;color:' + P.amberHi + ';border-color:' + P.amber + '}' +
     '#dmdl-records .rb-note{color:' + P.mute + ';font-size:12px;margin:8px 2px}' +
     '#dmdl-records .rb-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
     '#dmdl-records .rb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;padding:10px}' +
@@ -271,7 +273,7 @@
       if (hh.queen.length) lines.push('Queen of the Suckoffs ' + hh.queen.join(', '));
       var act = isActive(k);
       return '<div class="rb-card"><div class="rb-ch">' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
-        '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div></div>' +
+        '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div>' + (tx && tradeCount(k) ? '<button class="rb-tpb" data-tp="' + esc(k) + '">Trades (' + tradeCount(k) + ')</button>' : '') + '</div>' +
         '<div class="rb-cs"><b>' + rec(r.w, r.l, r.t) + '</b> <span>' + pct(r.pct) + ' regular season</span></div>' +
         (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
         '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zh="' + esc(t.helmet || '') + '" data-zb="' + esc(t.banner || '') + '">' + (t.helmet ? '<img class="hm" src="' + esc(t.helmet) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.banner ? '<img class="bn" src="' + esc(t.banner) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + (t.helmet && !t.banner ? ' - helmet only' : '') + '</small></div>'; }).join('') + '</div></div>';
@@ -317,7 +319,7 @@
           tx.seasons.push({ year: cy, league: cur.league, fr: a.fr, trades: a.trades });
         } catch (e) {}
       }
-      if (view === 'tx') render();
+      if (view === 'tx' || view === 'owners') render();
     } catch (e) {}
   }
   function txRows() {
@@ -354,13 +356,13 @@
     var pairs = d.pairs.filter(function (q) { return shown(q.a) && shown(q.b); }).sort(function (x, y) { return y.n - x.n || x.first - y.first; });
     var top = pairs.slice(0, rows);
     var t1 = table('Most trades between two owners', th(['#', 'Owner', 'Owner', '#Trades', '#First', '#Latest']),
-      top.map(function (q, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(q.a, false) + '</td><td>' + ownerCell(q.b, false) + '</td><td class="n hi">' + q.n + '</td><td class="n">' + q.first + '</td><td class="n">' + q.lastY + '</td></tr>'; }).join(''));
+      top.map(function (q, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(q.a, false) + '</td><td>' + ownerCell(q.b, false) + '</td><td class="n hi"><span class="tpl" data-tp="' + esc(q.a) + '" data-tpo="' + esc(q.b) + '">' + q.n + '</span></td><td class="n">' + q.first + '</td><td class="n">' + q.lastY + '</td></tr>'; }).join(''));
     var sum = Object.keys(d.own).filter(shown).map(function (k) {
       var o = d.own[k], ps = Object.keys(o.p).sort(function (x, y) { return o.p[y] - o.p[x]; }), tp = ps[0];
       var never = Object.keys(d.own).length; return { owner: k, n: o.n, np: ps.length, top: tp, tn: tp ? o.p[tp] : 0 };
     }).sort(function (x, y) { return y.n - x.n; }).slice(0, rows);
     var t2 = table('Trades by owner and favorite partner', th(['#', 'Owner', '#Trades', '#Partners', 'Favorite partner', '#With them']),
-      sum.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n hi">' + r.n + '</td><td class="n">' + r.np + '</td><td>' + (r.top ? ownerCell(r.top, false) : '-') + '</td><td class="n">' + r.tn + '</td></tr>'; }).join(''));
+      sum.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n hi"><span class="tpl" data-tp="' + esc(r.owner) + '">' + r.n + '</span></td><td class="n">' + r.np + '</td><td>' + (r.top ? ownerCell(r.top, false) : '-') + '</td><td class="n">' + r.tn + '</td></tr>'; }).join(''));
     var ks = Object.keys(d.own).filter(vis).sort(function (x, y) { return d.own[y].n - d.own[x].n; });
     var mx = 1; ks.forEach(function (a) { ks.forEach(function (b) { if (a !== b && (d.own[a].p[b] || 0) > mx) mx = d.own[a].p[b]; }); });
     var head = '<th></th>' + ks.map(function (k) { return '<th class="n" title="' + esc(ownerName(k)) + '">' + esc(shortName(k)) + '</th>'; }).join('') + '<th class="n">Total</th>';
@@ -369,9 +371,9 @@
       var cells = ks.map(function (b) {
         if (a === b) return '<td class="pg-x"></td>';
         var v = d.own[a].p[b] || 0; tot += v;
-        return '<td class="n pg" style="' + (v ? 'background:rgba(246,167,60,' + (0.12 + 0.55 * v / mx).toFixed(2) + ')' : '') + '" title="' + esc(ownerName(a) + ' and ' + ownerName(b) + ': ' + v) + '">' + (v || '') + '</td>';
+        return '<td class="n pg' + (v ? ' tpl' : '') + '"' + (v ? ' data-tp="' + esc(a) + '" data-tpo="' + esc(b) + '"' : '') + ' style="' + (v ? 'background:rgba(246,167,60,' + (0.12 + 0.55 * v / mx).toFixed(2) + ')' : '') + '" title="' + esc(ownerName(a) + ' and ' + ownerName(b) + ': ' + v) + '">' + (v || '') + '</td>';
       }).join('');
-      return '<tr><td>' + ownerCell(a, false) + '</td>' + cells + '<td class="n hi">' + tot + '</td></tr>';
+      return '<tr><td><span class="tpl" data-tp="' + esc(a) + '">' + ownerCell(a, false) + '</span></td>' + cells + '<td class="n hi">' + tot + '</td></tr>';
     }).join('');
     var grid = '<div class="rb-box"><h3>Trade partner grid</h3><div class="rb-scroll"><table data-nosort="1"><tr>' + head + '</tr>' + body + '</table></div></div>';
     var tog = '<div class="rb-filters"><button data-pall class="' + (pgAll ? 'on' : '') + '">' + (pgAll ? 'Showing all owners in the grid' : 'Grid: current owners only') + '</button></div>';
@@ -404,7 +406,7 @@
       ids.forEach(function (x) { pn[x] = ''; });          // asked every season, MFL has no name: remember that
     } catch (e) {}
     try { localStorage.setItem('dmdl_pnames', JSON.stringify(pn)); } catch (e) {}
-    pnBusy = false; if (view === 'tx' && txs === 'trades') render();
+    pnBusy = false; if (view === 'tx' && txs === 'trades') render(); tpBody();
   }
   function itemLabel(x, year) {
     var m;
@@ -417,8 +419,8 @@
     if ((m = x.match(/^BB_([\d.]+)$/))) return '$' + (+m[1]) + ' blind bid money';
     return esc(x);
   }
-  function viewTrades() {
-    pnLoad(); pnFetch();
+
+  function allTrades() {
     var all = [], owners = {};
     tx.seasons.forEach(function (s) {
       var ds = data.seasons[s.year]; if (!ds) return;
@@ -428,6 +430,57 @@
         all.push({ ts: t[0], y: s.year, a: a.ownerKey, b: b.ownerKey, ga: t[3], gb: t[4] });
       });
     });
+    return { all: all, owners: owners };
+  }
+  function tradeCount(k) { if (!tx) return 0; var n = 0; allTrades().all.forEach(function (t) { if (t.a === k || t.b === k) n++; }); return n; }
+
+  // ---------- trade popup: every trade for one owner (or one pair), opened by clicking a name or a number ----------
+  var tp = null;
+  function tpClose() { var ov = document.getElementById('rb-tp'); if (ov) ov.remove(); document.removeEventListener('keydown', tpKey); tp = null; }
+  function tpKey(ev) { if (ev.key === 'Escape') tpClose(); }
+  function tpBody() {
+    if (!tp || !tx) return;
+    var box = document.getElementById('rb-tp-body'); if (!box) return;
+    var at = allTrades().all.filter(function (t) { return t.a === tp.o || t.b === tp.o; }), partners = {}, yrs = {};
+    at.forEach(function (t) { var q = t.a === tp.o ? t.b : t.a; partners[q] = (partners[q] || 0) + 1; yrs[t.y] = 1; });
+    var l = at.filter(function (t) { var q = t.a === tp.o ? t.b : t.a; return (!tp.b || q === tp.b) && (!tp.y || String(t.y) === String(tp.y)); }).sort(function (x, y) { return y.ts - x.ts; });
+    var pk = Object.keys(partners).sort(function (x, y) { return partners[y] - partners[x]; });
+    var fav = pk[0];
+    var sel = 'background:' + P.black + ';color:' + P.silver + ';border:1px solid ' + P.line + ';border-radius:4px;padding:6px 8px;font-family:inherit;font-size:13px';
+    var h = '<div style="color:' + P.mute + ';font-size:13px;margin-bottom:8px">' + at.length + ' trades with ' + pk.length + ' partners' + (fav ? ' - most with ' + esc(ownerName(fav)) + ' (' + partners[fav] + ')' : '') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select data-tpb style="' + sel + '"><option value="">All partners</option>' + pk.map(function (q) { return '<option value="' + esc(q) + '"' + (tp.b === q ? ' selected' : '') + '>' + esc(ownerName(q)) + ' (' + partners[q] + ')</option>'; }).join('') + '</select>' +
+      '<select data-tpy style="' + sel + '"><option value="">All seasons</option>' + Object.keys(yrs).sort().reverse().map(function (y) { return '<option value="' + y + '"' + (String(tp.y) === y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>' +
+      '<div style="color:' + P.mute + ';font-size:12px;margin-bottom:6px">Showing ' + l.length + '</div>';
+    function items(str, y) { var a = String(str).split(',').filter(Boolean); return a.length ? a.map(function (x) { return itemLabel(x, y); }).join('<br>') : '-'; }
+    function dt(ts) { return new Date(ts * 1000).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric' }); }
+    h += l.map(function (t) {
+      var mine = t.a === tp.o, other = mine ? t.b : t.a, gm = mine ? t.ga : t.gb, go = mine ? t.gb : t.ga;
+      return '<div style="border-top:1px solid ' + P.line + ';padding:9px 0"><div style="color:' + P.mute + ';font-size:12px;letter-spacing:1px;margin-bottom:4px">' + dt(t.ts).toUpperCase() + ' - WITH ' + esc(ownerName(other)).toUpperCase() + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px;line-height:1.35"><div><div style="color:' + P.amberHi + ';font-size:11px;letter-spacing:1px">' + esc(ownerName(tp.o)).toUpperCase() + ' SENT</div>' + items(gm, t.y) + '</div>' +
+        '<div><div style="color:' + P.amberHi + ';font-size:11px;letter-spacing:1px">' + esc(ownerName(other)).toUpperCase() + ' SENT</div>' + items(go, t.y) + '</div></div></div>';
+    }).join('') || '<div style="color:' + P.mute + '">No trades match.</div>';
+    box.innerHTML = h;
+  }
+  function tpOpen(o, b) {
+    if (!tx) return; pnLoad(); pnFetch();
+    tpClose(); tp = { o: o, b: b || '', y: '' };
+    var ba = bestArt(o), img = ba.helmet || ba.banner;
+    var ov = document.createElement('div'); ov.id = 'rb-tp';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(5,4,5,.88);display:flex;align-items:center;justify-content:center;padding:16px';
+    var box = document.createElement('div');
+    box.style.cssText = 'background:' + P.panel + ';border:1px solid ' + P.line + ';border-top:3px solid ' + P.red + ';border-radius:6px;padding:16px 18px;max-width:640px;width:100%;max-height:88vh;overflow:auto;font-family:Oswald,sans-serif;color:' + P.white;
+    box.innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">' + (img ? '<img src="' + esc(img) + '" alt="" style="width:48px;height:36px;object-fit:contain" onerror="this.style.display=\'none\'">' : '') +
+      '<div style="flex:1;font-size:22px;letter-spacing:.5px">' + esc(ownerName(o)) + '<span style="color:' + P.mute + ';font-size:14px;margin-left:8px">TRADES</span></div>' +
+      '<button data-tpx style="background:' + P.panel + ';color:' + P.silver + ';border:1px solid ' + P.line + ';border-radius:4px;padding:6px 12px;cursor:pointer;font-family:inherit;font-size:13px;letter-spacing:1px">CLOSE</button></div><div id="rb-tp-body"></div>';
+    ov.appendChild(box); document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { if (e.target === ov || (e.target.closest && e.target.closest('[data-tpx]'))) tpClose(); });
+    ov.addEventListener('change', function (e) { var t = e.target; if (!tp) return; if (t.hasAttribute('data-tpb')) tp.b = t.value; else if (t.hasAttribute('data-tpy')) tp.y = t.value; tpBody(); });
+    document.addEventListener('keydown', tpKey);
+    tpBody();
+  }
+  function viewTrades() {
+    pnLoad(); pnFetch();
+    var at = allTrades(), all = at.all, owners = at.owners;
     var ok = Object.keys(owners).sort(function (x, y) { return ownerName(x).localeCompare(ownerName(y)); });
     var yrs = tx.seasons.map(function (s) { return s.year; }).sort(function (x, y) { return y - x; });
     function sel(att, cur, first, opts) { return '<select ' + att + '><option value="">' + first + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
@@ -600,6 +653,7 @@
   function onClick(e) {
     if (e.target.closest && e.target.closest('[data-hof]')) { e.preventDefault(); openHof(); return; }
     var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
+    var tpe = e.target.closest && e.target.closest('[data-tp]'); if (tpe && data && tx) { tpOpen(tpe.getAttribute('data-tp'), tpe.getAttribute('data-tpo')); return; }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
     var t = e.target.closest('button'); if (!t || !data) return;
     if (t.hasAttribute('data-view')) view = t.getAttribute('data-view');
