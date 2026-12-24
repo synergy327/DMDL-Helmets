@@ -564,12 +564,12 @@
       return bar + (serr ? '<div class="rb-note">' + esc(serr) + ' <button data-sretry>Try again</button></div>' : '<div class="rb-note">Loading from MFL...</div>');
     }
     var nm = (sorts.filter(function (v) { return v[0] === ssort; })[0] || [0, ''])[1].toLowerCase();
-    var body = l.slice(0, rows).map(function (x, i) {
+    var body = l.filter(function (x) { return complete(x.y); }).slice(0, rows).map(function (x, i) {
       var ok = (x.t ? ownerByTeam(x.y, x.t) : '') || ownerByRecord(x.y, x.w, x.l, x.ti, x.pf);
       return '<tr><td class="rk">' + (i + 1) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + (x.t ? esc(x.t) : '<small>name missing in MFL</small>') + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '-' + x.l + (x.ti ? '-' + x.ti : '') + '</td><td class="n' + (ssort === 'TPS' ? ' hi' : '') + '">' + x.pf.toFixed(2) + '</td><td class="n' + (ssort === 'OPPTPS' ? ' hi' : '') + '">' + x.pa.toFixed(2) + '</td></tr>';
     }).join('');
     return bar + table((sdir === 'MOST' ? 'Most ' : 'Least ') + nm + ' in a season', th(['#', 'Owner', 'Team that year', '#Season', '#Record', '#Points for', '#Points against']), body) +
-      '<div class="rb-note">Read live from MFL\'s own Season Records report, so it is always current. Use the Top N menu above to show more rows. The owner comes from matching the team name for that season.</div>';
+      '<div class="rb-note">Read live from MFL\'s own Season Records report, so it is always current. Seasons still being played are left out. Use the Top N menu above to show more rows. The owner comes from matching the team name for that season.</div>';
   }
 
   // ---------- Player records (MFL's own Player Records report, read live and shown in our style) ----------
