@@ -702,9 +702,21 @@
         return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n">' + r.tr + '</td><td class="n rb-hm">' + r.ko + '</td><td class="n rb-hm">' + r.ki + '</td>' + net(r.ki - r.ko) + '<td class="n rb-hm">' + r.po + '</td><td class="n rb-hm">' + r.pi + '</td>' + net(r.pi - r.po) + '</tr>'; }).join('')) +
       '<div class="rb-note">Counts every draft pick and player an owner sent out and received in completed trades. Net is in minus out, so a plus means the owner took in more than they sent. Sorted by net picks, most gained first. Picks are future picks and current rookie draft picks; blind bid money is not counted. A trade where one owner is not shown (Current owners only) still counts for the owner who is.</div>';
   }
+  // MFL keeps no trade proposal records for some seasons (none for 2014, 2015, 2022 to 2025). Those seasons are left out of proposal counts so they do not show as real zeros.
+  function propYears() { var o = {}; if (tx) tx.seasons.forEach(function (s) { var n = 0; Object.keys(s.fr).forEach(function (id) { n += s.fr[id].tp || 0; }); if (n > 0) o[s.year] = 1; }); return o; }
+  function rangeText(a) {
+    a = a.slice().sort(function (x, y) { return x - y; }); var out = [], i = 0;
+    while (i < a.length) { var j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j - i >= 2 ? a[i] + ' to ' + a[j] : a.slice(i, j + 1).join(' and ')); i = j + 1; }
+    return out.length > 1 ? out.slice(0, -1).join(', ') + ' and ' + out[out.length - 1] : out[0] || '';
+  }
+  function propNote() {
+    var py = propYears(), miss = tx.seasons.map(function (s) { return s.year; }).filter(function (y) { return !py[y]; });
+    return '<div class="rb-note">Trade proposals: MFL has no proposal records for ' + rangeText(miss) + ', so those seasons are left out and these counts cover only the other seasons.</div>';
+  }
   function viewTx() {
     if (!tx) return '<div class="rb-note">Loading transactions...</div>';
-    var rowsAll = txRows().filter(function (r) { return shown(r.owner); });
+    var py0 = propYears();
+    var rowsAll = txRows().filter(function (r) { return shown(r.owner) && (txm !== 'props' || py0[r.y]); });
     var mlabel = TXM.filter(function (m) { return m[0] === txm; })[0][1];
     var sc = [['season', 'Owner by season'], ['all', 'Owner all-time'], ['years', 'League by year'], ['partners', 'Trade partners'], ['flow', 'Pick and player flow'], ['trades', 'Trade list']].map(function (v) {
       return '<button data-txs="' + v[0] + '" class="' + (txs === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
@@ -730,15 +742,16 @@
         var t = { y: s.year, trades: s.trades.length, adds: 0, drops: 0, moves: 0, props: 0 };
         Object.keys(s.fr).forEach(function (id) { var x = s.fr[id]; t.adds += x.fa + x.wv + x.bb; t.drops += x.dr; t.moves += x.tx; t.props += x.tp; });
         t.moves -= t.trades;                      // a trade is logged once per side
+        t.hp = !!py0[s.year];
         return t;
       });
-      var mx = {}; ['trades', 'adds', 'drops', 'moves', 'props'].forEach(function (k) { mx[k] = Math.max.apply(null, ys.map(function (r) { return r[k]; })); });
-      function c(r, k) { return '<td class="n' + (r[k] === mx[k] ? ' hi' : '') + '">' + r[k] + '</td>'; }
+      var mx = {}; ['trades', 'adds', 'drops', 'moves', 'props'].forEach(function (k) { mx[k] = Math.max.apply(null, ys.filter(function (r) { return k !== 'props' || r.hp; }).map(function (r) { return r[k]; })); });
+      function c(r, k) { if (k === 'props' && !r.hp) return '<td class="n">-</td>'; return '<td class="n' + (r[k] === mx[k] ? ' hi' : '') + '">' + r[k] + '</td>'; }
       body = table('League by year', th(['Season', '#Trades', '#Adds', '#Drops', '#Total moves', '#Trade proposals']),
         ys.map(function (r) { return '<tr><td>' + r.y + (r.y === data.years[data.years.length - 1] ? '<span class="act">SO FAR</span>' : '') + '</td>' + c(r, 'trades') + c(r, 'adds') + c(r, 'drops') + c(r, 'moves') + c(r, 'props') + '</tr>'; }).join('')) +
         '<div class="rb-note">Highest year in each column is gold. Counts are completed moves only: trades that went through, players added, waiver and blind bid claims that were won.</div>';
     }
-    return head + body;
+    return head + body + ((txm === 'props' && (txs === 'season' || txs === 'all')) || txs === 'years' ? propNote() : '');
   }
 
   // One consistent place for every note, on every view: right under the buttons, above the tables.
