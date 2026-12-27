@@ -142,7 +142,7 @@
       });
       h += '</tr>';
     });
-    return h + '</table></div></div><div class="rb-note">Records are by owner. A team that changed hands counts for the owner who ran it that year. Season columns show the record in the games selected above.</div>';
+    return h + '</table></div></div><div class="rb-note">Records are by owner. A team that changed hands counts for the owner who ran it that year. Season columns show the record in the games selected above. Owners are ordered by win percentage, so an owner with few games can rank above one with many more wins. Click W-L-T to order by wins instead.</div>';
   }
 
   function viewSeries() {
@@ -756,7 +756,7 @@
 
   // One consistent place for every note, on every view: right under the buttons, above the tables.
   function notesPanel(list) {
-    var tip = 'Tap or click an owner\'s picture or name in any table to open their owner card.';
+    var tip = 'Tap or click an owner\'s picture or name in any table to open their owner card. Tap or click a column heading to sort by it; tap it again to flip the order.';
     var h = '<div class="rb-notes"><button data-nt class="rb-ntb">' + (ntOpen ? '&#9662; ' : '&#9656; ') + 'Notes</button>';
     if (ntOpen) h += '<div class="rb-ntbody"><div class="rb-note">' + tip + '</div>' + (list || []).map(function (t) { return '<div class="rb-note">' + t + '</div>'; }).join('') + '</div>';
     return h + '</div>';
