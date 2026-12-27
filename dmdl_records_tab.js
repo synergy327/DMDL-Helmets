@@ -1163,6 +1163,7 @@
     calc = window.DMDLHistoryCalc;
     style();
     root.addEventListener('click', onClick); root.addEventListener('change', onChange);
+    root.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('data-hl') !== null) { e.preventDefault(); onClick(e); } });
     root.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.rb-teams')) shapeImg(t, false); }, true);
     window.DMDLHistory.onProgress(function () { if (!data) renderLoading(); });
     renderLoading();
