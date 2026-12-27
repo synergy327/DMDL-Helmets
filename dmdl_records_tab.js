@@ -29,6 +29,7 @@
     '#dmdl-records button.on{background:' + P.red + ';color:#fff;border-color:' + P.red + '}' +
     '#dmdl-records .rb-filters button.on{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + '}' +
     '#dmdl-records .rb-hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:10px}' +
+    '#dmdl-records .rb-hc{position:relative}#dmdl-records .rb-hn{position:absolute;top:7px;right:8px;font-size:10px;font-weight:700;letter-spacing:.06em;background:' + P.amber + ';color:' + P.black + ';border-radius:6px;padding:0 6px}' +
     '#dmdl-records .rb-hc{background:rgba(255,255,255,.04);border:1px solid ' + P.line + ';border-radius:6px;padding:8px 10px;cursor:pointer}#dmdl-records .rb-hc:hover{border-color:' + P.amber + '}' +
     '#dmdl-records .rb-hc .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:' + P.mute + ';margin:0}#dmdl-records .rb-hc .v{font-size:20px;font-weight:600;color:' + P.amberHi + ';margin:2px 0 0}#dmdl-records .rb-hc .w{font-size:13px;color:' + P.white + ';margin:0}#dmdl-records .rb-hc .m{font-size:11px;color:' + P.mute + ';margin:2px 0 0}' +
     '#dmdl-records .rb-box{background:' + P.panel + ';border:1px solid ' + P.line + ';border-radius:6px;margin:12px 0;overflow:hidden}' +
@@ -1000,9 +1001,13 @@
     }
     return null;
   }
-  function hlCard(label, who, ent, val, unit, nav) {
+  function hlNew(it) {
+    var who = it.owners.join(' & ');
+    return watchItems.some(function (w) { return w.view === it.c.view && w.title === it.title && w.holder === who && w.kinds.indexOf('all') >= 0; });
+  }
+  function hlCard(label, who, ent, val, unit, nav, nw) {
     hlNav.push(nav);
-    return '<div class="rb-hc" data-hl="' + (hlNav.length - 1) + '" tabindex="0"><p class="k">' + esc(label) + '</p><p class="v">' + esc(/^\d{4,}(\.\d+)?$/.test(val) ? Number(val).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: val.indexOf('.') > 0 ? 2 : 0 }) : val) + esc(unit || '') + '</p><p class="w">' + esc(who) + '</p>' + (ent ? '<p class="m">' + esc(ent) + '</p>' : '') + '</div>';
+    return '<div class="rb-hc" data-hl="' + (hlNav.length - 1) + '" tabindex="0">' + (nw ? '<span class="rb-hn">NEW</span>' : '') + '<p class="k">' + esc(label) + '</p><p class="v">' + esc(/^\d{4,}(\.\d+)?$/.test(val) ? Number(val).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: val.indexOf('.') > 0 ? 2 : 0 }) : val) + esc(unit || '') + '</p><p class="w">' + esc(who) + '</p>' + (ent ? '<p class="m">' + esc(ent) + '</p>' : '') + '</div>';
   }
   function hlTitles() {
     var best = 0, who = [];
@@ -1012,18 +1017,18 @@
   function viewHighlights() {
     var items = hlCollect(), picks = '', i;
     hlNav = [];
-    HL_PICK.forEach(function (p) { var it = hlFind(items, p); if (it) picks += hlCard(p.label, it.owners.join(' & '), it.ent, it.val, p.unit, { view: p.v, pts: p.p, txs: p.s, txm: p.m }); });
+    HL_PICK.forEach(function (p) { var it = hlFind(items, p); if (it) picks += hlCard(p.label, it.owners.join(' & '), it.ent, it.val, p.unit, { view: p.v, pts: p.p, txs: p.s, txm: p.m }, hlNew(it)); });
     var t = hlTitles(); if (t) picks += hlCard('Most titles', t.who, '', String(t.n), '', { view: 'owners' });
     var h = '<div class="rb-box"><h3>Headline records</h3><div class="rb-hg">' + picks + '</div></div>';
     h += '<div style="margin:12px 0"><button data-hlall>' + (hlAll ? 'Hide all records' : 'Show all records') + '</button></div>';
     if (hlAll) {
       ['Standings', 'Records', 'Moves'].forEach(function (sec) {
         var cs = '';
-        items.forEach(function (it) { if (it.sect === sec) cs += hlCard(it.title, it.owners.join(' & '), it.ent, it.val, '', { view: it.c.view, pts: it.c.pts, txs: it.c.txs, txm: it.c.txm }); });
+        items.forEach(function (it) { if (it.sect === sec) cs += hlCard(it.title, it.owners.join(' & '), it.ent, it.val, '', { view: it.c.view, pts: it.c.pts, txs: it.c.txs, txm: it.c.txm }, hlNew(it)); });
         if (cs) h += '<div class="rb-box"><h3>All records: ' + sec + '</h3><div class="rb-hg">' + cs + '</div></div>';
       });
     }
-    return h + '<div class="rb-note">Each card shows who holds the record right now, counting all games. Tap a card to open the full table behind it. Cards update on their own as seasons are added.</div>';
+    return h + '<div class="rb-note">Each card shows who holds the record right now, counting all games. Tap a card to open the full table behind it. NEW means the record was set or tied this season. Cards update on their own as seasons are added.</div>';
   }
 
   // ---------- Records Watch: records set or tied this season, drawn on the league home page ----------
@@ -1105,7 +1110,7 @@
         watchBusy = false;
         var order = ['overall', 'series', 'points', 'misc', 'seasons', 'draft', 'tx'];
         items.sort(function (a, b) { return order.indexOf(a.view) - order.indexOf(b.view); });
-        watchItems = items; try { drawWatch(cy, items); } catch (e) {}
+        watchItems = items; try { drawWatch(cy, items); } catch (e) {} try { if (view === 'highlights' && data && root) render(); } catch (e) {}
       });
     } catch (e) { watchBusy = false; }
   }
