@@ -27,6 +27,7 @@
   ];
   window.DMDL_TRANS_SNAPSHOT = window.DMDL_TRANS_SNAPSHOT || B + 'dmdl_trans_snapshot.json';
   window.DMDL_HISTORY_SNAPSHOT = window.DMDL_HISTORY_SNAPSHOT || B + 'dmdl_history_snapshot.json';
+  window.DMDL_DRAFT_SNAPSHOT = window.DMDL_DRAFT_SNAPSHOT || B + 'dmdl_draft_snapshot.json';
   // Start the two data files downloading now, alongside the scripts.
   [window.DMDL_HISTORY_SNAPSHOT, window.DMDL_TRANS_SNAPSHOT].forEach(function (u) {
     try { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.href = u; l.crossOrigin = 'anonymous'; document.head.appendChild(l); } catch (e) {}

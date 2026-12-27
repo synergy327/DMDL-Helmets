@@ -303,7 +303,7 @@
   }
 
   // ---------- transactions ----------
-  var tx = null, txm = 'trades', txs = 'season', pgAll = false, pst = '', ppos = '', tlY = '', tlA = '', tlB = '', pn = null, pnBusy = false;
+  var dr = null, tx = null, txm = 'trades', txs = 'season', pgAll = false, pst = '', ppos = '', tlY = '', tlA = '', tlB = '', pn = null, pnBusy = false;
   var TXM = [['trades', 'Trades'], ['adds', 'Adds'], ['moves', 'Total moves'], ['drops', 'Drops'], ['taxiir', 'Taxi and IR moves'], ['props', 'Trade proposals sent']];
   function cnt(x) { return String(x || '').split(',').filter(Boolean).length; }
   function aggregate(list) {
@@ -322,6 +322,32 @@
       else if (ty === 'TRADE_REVOKE') F(id).rv++;
     });
     return { fr: fr, trades: trades };
+  }
+  async function loadDraft() {
+    var url = window.DMDL_DRAFT_SNAPSHOT; if (!url) return;
+    try { var r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) return; dr = await r.json(); if (view === 'draft') render(); } catch (e) {}
+  }
+  function viewDraft() {
+    if (!dr) return '<div class="rb-note">Loading draft picks...</div>';
+    var single = [], car = {};
+    Object.keys(dr.drafts).forEach(function (ys) {
+      var y = +ys, ds = data.seasons[y]; if (!ds) return;
+      Object.keys(dr.drafts[ys]).forEach(function (fid) {
+        var f = ds.franchises[fid]; if (!f || !shown(f.ownerKey)) return;
+        var n = dr.drafts[ys][fid];
+        single.push({ owner: f.ownerKey, y: y, n: n, team: f.team || '' });
+        var c = car[f.ownerKey] || (car[f.ownerKey] = { owner: f.ownerKey, n: 0, d: 0, best: 0 }); c.n += n; c.d++; if (n > c.best) c.best = n;
+      });
+    });
+    single.sort(function (a, b) { return b.n - a.n || a.y - b.y; });
+    var cl = Object.keys(car).map(function (k) { return car[k]; }).sort(function (a, b) { return b.n - a.n || b.d - a.d; });
+    var drafts = Object.keys(dr.drafts).length;
+    return '<div class="rb-two">' +
+      table('Most picks made in a single draft', th(['#', 'Owner', 'Year', '#Picks']), single.slice(0, rows).map(function (r, i) {
+        return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td>' + r.y + '</td><td class="n">' + r.n + '</td></tr>'; }).join('')) +
+      table('Most picks made in a career', th(['#', 'Owner', '#Picks', '#Drafts', '#Avg', '#Most in one']), cl.slice(0, rows).map(function (r, i) {
+        return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n">' + r.n + '</td><td class="n">' + r.d + '</td><td class="n">' + (r.n / r.d).toFixed(1) + '</td><td class="n">' + r.best + '</td></tr>'; }).join('')) +
+      '</div><div class="rb-note">Rookie drafts only, ' + Math.min.apply(null, Object.keys(dr.drafts)) + ' to ' + Math.max.apply(null, Object.keys(dr.drafts)) + ' (' + drafts + ' drafts). The 2014 startup draft is left out. A pick counts for the team that made it, so picks acquired in trades count and picks traded away do not. Owners with no pick in a draft (or no team that year) show no row for it, and #Drafts counts only drafts where they made at least one pick. Saved from MFL after each draft, so the newest draft shows once the snapshot is refreshed.</div>';
   }
   async function loadTx() {
     var url = window.DMDL_TRANS_SNAPSHOT; if (!url) return;
@@ -662,7 +688,7 @@
   }
 
   function shell(inner) {
-    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['seasons', 'Season records'], ['tx', 'Transactions']].map(function (v) {
+    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['seasons', 'Season records'], ['draft', 'Draft picks'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
@@ -717,7 +743,7 @@
   }
 
   function render() {
-    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'awards' ? viewAwards() : view === 'seasons' ? viewSeasons() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
+    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'awards' ? viewAwards() : view === 'seasons' ? viewSeasons() : view === 'draft' ? viewDraft() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     root.innerHTML = shell(inner + errs);
     enhanceTables();
@@ -813,7 +839,7 @@
     root.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.rb-teams')) shapeImg(t, false); }, true);
     window.DMDLHistory.onProgress(function () { if (!data) renderLoading(); });
     renderLoading();
-    window.DMDLHistory.load().then(function (d) { data = d; render(); loadTx(); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); }); } catch (e) {} }).catch(function (e) {
+    window.DMDLHistory.load().then(function (d) { data = d; render(); loadTx(); loadDraft(); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); }); } catch (e) {} }).catch(function (e) {
       root.innerHTML = '<div class="rb-note">The record book could not load: ' + esc(e && e.message) + '</div>';
     });
     return true;
