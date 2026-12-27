@@ -325,7 +325,18 @@
   }
   async function loadDraft() {
     var url = window.DMDL_DRAFT_SNAPSHOT; if (!url) return;
-    try { var r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) return; dr = await r.json(); if (view === 'draft') render(); } catch (e) {}
+    try {
+      var r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) return; dr = await r.json(); if (view === 'draft') render();
+      var cy = data.years[data.years.length - 1], cur = data.seasons[cy];
+      if (cur) {                                   // the newest draft always comes live (one call); any failure keeps the saved copy
+        try {
+          var j = await (await fetch('/' + cy + '/export?TYPE=draftResults&L=' + cur.league + '&JSON=1', { credentials: 'include' })).json();
+          var u = [].concat((j.draftResults && j.draftResults.draftUnit) || []), cnt = {}, made = 0;
+          u.forEach(function (x) { [].concat(x.draftPick || []).forEach(function (k) { if (k && k.player && k.franchise) { cnt[k.franchise] = (cnt[k.franchise] || 0) + 1; made++; } }); });
+          if (made > 0) { dr.drafts[cy] = cnt; if (view === 'draft') render(); }
+        } catch (e) {}
+      }
+    } catch (e) {}
   }
   function viewDraft() {
     if (!dr) return '<div class="rb-note">Loading draft picks...</div>';
@@ -347,7 +358,7 @@
         return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td>' + r.y + '</td><td class="n">' + r.n + '</td></tr>'; }).join('')) +
       table('Most picks made in a career', th(['#', 'Owner', '#Picks', '#Drafts', '#Avg', '#Most in one']), cl.slice(0, rows).map(function (r, i) {
         return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n">' + r.n + '</td><td class="n">' + r.d + '</td><td class="n">' + (r.n / r.d).toFixed(1) + '</td><td class="n">' + r.best + '</td></tr>'; }).join('')) +
-      '</div><div class="rb-note">Rookie drafts only, ' + Math.min.apply(null, Object.keys(dr.drafts)) + ' to ' + Math.max.apply(null, Object.keys(dr.drafts)) + ' (' + drafts + ' drafts). The 2014 startup draft is left out. A pick counts for the team that made it, so picks acquired in trades count and picks traded away do not. Owners with no pick in a draft (or no team that year) show no row for it, and #Drafts counts only drafts where they made at least one pick. Saved from MFL after each draft, so the newest draft shows once the snapshot is refreshed.</div>';
+      '</div><div class="rb-note">Rookie drafts only, ' + Math.min.apply(null, Object.keys(dr.drafts)) + ' to ' + Math.max.apply(null, Object.keys(dr.drafts)) + ' (' + drafts + ' drafts). The 2014 startup draft is left out. A pick counts for the team that made it, so picks acquired in trades count and picks traded away do not. Owners with no pick in a draft (or no team that year) show no row for it, and #Drafts counts only drafts where they made at least one pick. The newest draft is read live from MFL; older drafts come from a saved copy.</div>';
   }
   async function loadTx() {
     var url = window.DMDL_TRANS_SNAPSHOT; if (!url) return;
