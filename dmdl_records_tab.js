@@ -127,7 +127,7 @@
 
   // ---------- views ----------
   function viewOverall() {
-    var list = calc.overall(data.games, kind).filter(function (o) { return shown(o.owner); });
+    var list = calc.overall(data.games, kind).filter(function (o) { return shown(o.owner); }).sort(function (a, b) { return b.w - a.w || a.l - b.l || b.pct - a.pct; });   // most wins first, to match the W-L-T column
     var yrs = data.years.slice().reverse();
     var h = '<div class="rb-box"><h3>Overall record</h3><div class="rb-scroll"><table><tr><th>#</th><th>Owner</th><th class="n">W-L-T</th><th class="n">Pct</th><th class="n">GP</th><th class="n">Titles</th><th class="n">PF</th><th class="n">PA</th>';
     yrs.forEach(function (y) { h += '<th class="n">' + y + '</th>'; });
@@ -142,7 +142,7 @@
       });
       h += '</tr>';
     });
-    return h + '</table></div></div><div class="rb-note">Records are by owner. A team that changed hands counts for the owner who ran it that year. Season columns show the record in the games selected above. Owners are ordered by win percentage, so an owner with few games can rank above one with many more wins. Click W-L-T to order by wins instead.</div>';
+    return h + '</table></div></div><div class="rb-note">Records are by owner. A team that changed hands counts for the owner who ran it that year. Season columns show the record in the games selected above. Owners are ordered by most wins. Click Pct to order by win percentage instead.</div>';
   }
 
   function viewSeries() {
