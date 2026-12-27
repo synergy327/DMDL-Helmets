@@ -68,7 +68,7 @@
 
   function style() {
     if (document.getElementById('dmdl-records-css')) return;
-    var s = document.createElement('style'); s.id = 'dmdl-records-css'; s.textContent = css; document.head.appendChild(s);
+    var s = document.createElement('style'); s.id = 'dmdl-records-css'; s.textContent = css + css.split('#dmdl-records').join('#dmdl-pop') + '#dmdl-records .own[data-ot]{cursor:pointer}#dmdl-records .own[data-ot]:hover>span{text-decoration:underline}'; document.head.appendChild(s);
   }
 
   // ---------- names and pictures ----------
@@ -106,7 +106,7 @@
   }
   function ownerCell(k, team) {
     var l = last(k), ba = bestArt(k), u = ba.banner || ba.helmet, img = u ? '<img src="' + esc(u) + '" alt="" onerror="this.style.display=\'none\'">' : '';
-    return '<span class="own">' + img + '<span>' + esc(ownerName(k)) + (team === false ? '' : '<small>' + esc(l.team || '') + '</small>') + '</span></span>';
+    return '<span class="own"' + (data.owners[k] ? ' data-ot="' + esc(k) + '"' : '') + '>' + img + '<span>' + esc(ownerName(k)) + (team === false ? '' : '<small>' + esc(l.team || '') + '</small>') + '</span></span>';
   }
   function isActive(k) { var s = ownerObj(k).seasons, y = data.years[data.years.length - 1]; return s.some(function (x) { return x.y === y; }); }
   function shown(k) { return !activeOnly || isActive(k); }
@@ -259,7 +259,7 @@
   }
   function trophies(k) { var o = honors().by[k]; return o ? o.champ.length : 0; }
 
-  function viewOwners() {
+  function viewOwners(only) {
     var hn = honors().by, ov = calc.overall(data.games, 'reg'), rec0 = {};
     ov.forEach(function (o) { rec0[o.owner] = o; });
     var cy = data.years[data.years.length - 1];
@@ -298,6 +298,7 @@
         (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
         '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zh="' + esc(t.helmet || '') + '" data-zb="' + esc(t.banner || '') + '">' + (t.helmet ? '<img class="hm" src="' + esc(t.helmet) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.banner ? '<img class="bn" src="' + esc(t.banner) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + (t.helmet && !t.banner ? ' - helmet only' : '') + '</small></div>'; }).join('') + '</div></div>';
     }
+    if (only) return (rec0[only] && data.owners[only]) ? card(only) : '';
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
     return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
       '<div class="rb-box"><h3>Former owners</h3><div class="rb-cards">' + old.map(card).join('') + '</div></div>' +
@@ -817,6 +818,34 @@
   function shapeAll() {
     [].forEach.call(root.querySelectorAll('.rb-teams img'), function (im) { if (im.complete) shapeImg(im, false); });
   }
+  function ownClose() { var o = document.getElementById('rb-own'); if (o) o.remove(); document.removeEventListener('keydown', ownKey); }
+  function ownKey(ev) { if (ev.key === 'Escape' && !document.getElementById('rb-tp') && !document.getElementById('rb-zoom')) ownClose(); }
+  function ownOpen(k) {
+    try {
+      var html = viewOwners(k); if (!html) return;
+      ownClose();
+      var ba = bestArt(k);
+      var ov = document.createElement('div'); ov.id = 'rb-own';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(5,4,5,.88);display:flex;align-items:center;justify-content:center;padding:16px';
+      var box = document.createElement('div'); box.id = 'dmdl-pop';
+      box.style.cssText = 'background:' + P.panel + ';border:1px solid ' + P.line + ';border-top:3px solid ' + P.red + ';border-radius:6px;padding:14px;margin:0;max-width:520px;width:100%;max-height:88vh;overflow:auto';
+      box.innerHTML = '<div style="text-align:right;margin-bottom:6px"><button data-otx>Close</button></div><div class="oi" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin-bottom:8px"></div><div class="rb-cards" style="display:block;padding:0">' + html + '</div>';
+      var holder = box.querySelector('.oi');
+      [ba.helmet, ba.banner].forEach(function (u) {
+        if (!u) return;
+        var im = document.createElement('img'); im.alt = '';
+        im.onerror = function () { im.style.display = 'none'; };
+        im.onload = function () { var ban = im.naturalWidth / im.naturalHeight > 1.9; im.style.cssText = 'display:block;object-fit:contain;' + (ban ? 'width:300px;max-width:100%;height:auto' : 'height:120px;width:auto;max-width:100%'); };
+        im.src = u; holder.appendChild(im);
+      });
+      box.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.rb-teams')) shapeImg(t, false); }, true);
+      box.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-otx]')) ownClose(); else onClick(e); });
+      ov.addEventListener('click', function (e) { if (e.target === ov) ownClose(); });
+      ov.appendChild(box); document.body.appendChild(ov);
+      [].forEach.call(box.querySelectorAll('.rb-teams img'), function (im) { if (im.complete) shapeImg(im, false); });
+      document.addEventListener('keydown', ownKey);
+    } catch (err) { ownClose(); }
+  }
   function zoom(row) {
     var hm = row.getAttribute('data-zh'), bn = row.getAttribute('data-zb'), ov = document.getElementById('rb-zoom');
     if (ov) ov.remove();
@@ -850,6 +879,7 @@
 
   function onClick(e) {
     if (e.target.closest && e.target.closest('[data-hof]')) { e.preventDefault(); openHof(); return; }
+    var oe = e.target.closest && e.target.closest('[data-ot]'); if (oe && data) { ownOpen(oe.getAttribute('data-ot')); return; }
     var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
     var tpe = e.target.closest && e.target.closest('[data-tp]'); if (tpe && data && tx) { tpOpen(tpe.getAttribute('data-tp'), tpe.getAttribute('data-tpo')); return; }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
