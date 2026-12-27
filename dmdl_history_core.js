@@ -244,7 +244,12 @@
       });
       // which games sit inside a playoff bracket
       var inBracket = {};
+      var bClass = {}, prevB = '';   // 'main' = the Diablo Bowl bracket and its 3rd place game, 'suck' = the Suckoffs and its 3rd place game
       s.brackets.forEach(function (b) {
+        var t = (b.title || '') + ' ' + (b.name || '');
+        if (/champion|diablo/i.test(t)) { bClass[b.id] = 'main'; prevB = 'main'; }
+        else if (/queen|suckoff/i.test(t)) { bClass[b.id] = 'suck'; prevB = 'suck'; }
+        else if (/3rd/i.test(t)) { bClass[b.id] = prevB === 'suck' ? 'suck' : 'main'; }   // a 3rd place game belongs to the bracket just before it
         b.rounds.forEach(function (rd) {
           rd.g.forEach(function (g) { inBracket[rd.w + '|' + g[0] + '|' + g[2]] = b.id; inBracket[rd.w + '|' + g[2] + '|' + g[0]] = b.id; });
         });
@@ -252,7 +257,7 @@
       s.games.forEach(function (r) {
         var fa = s.franchises[r[1]] || {}, fb = s.franchises[r[5]] || {};
         data.games.push({
-          y: y, w: r[0], prov: !!r[9], post: r[0] > s.lastReg, bracket: inBracket[r[0] + '|' + r[1] + '|' + r[5]] || null,
+          y: y, w: r[0], prov: !!r[9], post: r[0] > s.lastReg, bracket: inBracket[r[0] + '|' + r[1] + '|' + r[5]] || null, bc: bClass[inBracket[r[0] + '|' + r[1] + '|' + r[5]]] || '',
           a: { f: r[1], o: fa.ownerKey || 'unknown', s: r[2], r: r[3], opt: r[4] },
           b: { f: r[5], o: fb.ownerKey || 'unknown', s: r[6], r: r[7], opt: r[8] }
         });

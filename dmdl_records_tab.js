@@ -66,6 +66,7 @@
     '#dmdl-records .rb-ch{display:flex;align-items:center;gap:10px}' +
     '#dmdl-records .rb-ch img{width:48px;height:36px;object-fit:contain;flex:none}' +
     '#dmdl-records .rb-cn{font-size:17px;letter-spacing:1px;text-transform:uppercase}' +
+    '#dmdl-records .rb-you{color:' + P.black + ';background:' + P.amber + ';font-size:10px;border-radius:3px;padding:1px 5px;letter-spacing:1px;font-weight:700}' +
     '#dmdl-records .rb-former{color:' + P.mute + ';font-size:10px;border:1px solid ' + P.line + ';border-radius:3px;padding:1px 5px;letter-spacing:1px}' +
     '#dmdl-records .rb-cs{margin:8px 0 4px;color:' + P.mute + ';font-size:12px;text-transform:uppercase;letter-spacing:1px}#dmdl-records .rb-cs b{color:' + P.amberHi + ';font-size:16px;margin-right:6px}' +
     '#dmdl-records .rb-ct{font-size:12px;color:' + P.silver + ';margin:4px 0 6px;line-height:1.5}' +
@@ -237,7 +238,7 @@
       gameTbl('Largest point difference', 'diff', 'desc', '#Margin') + gameTbl('Smallest point difference', 'diff', 'asc', '#Margin') +
       table('Longest winning streaks', sh, st.winning.slice(0, rows).map(streakRow).join('')) +
       table('Longest losing streaks', sh, st.losing.slice(0, rows).map(streakRow).join('')) +
-      '</div><div class="rb-note">Streaks run across seasons: a streak that starts late in one year and keeps going into the next is one streak. A tie ends it. Bye weeks do not. ' + (kind === 'reg' ? 'On the Regular season button only regular season games count, so playoff games never add to a streak or break it. That is why a streak can carry from one season into the next even if the team lost in the playoffs or missed them.' : kind === 'post' ? 'On the Playoffs button only bracket games count, so a streak is a run of playoff wins or losses.' : 'On the All games button the regular season and bracket games count together, so a playoff loss ends a streak.') + ' ACTIVE shows only for current owners.</div>';
+      '</div><div class="rb-note">Streaks run across seasons: a streak that starts late in one year and keeps going into the next is one streak. A tie ends it. Bye weeks do not. ' + (kind === 'reg' ? 'On the Regular season button only regular season games count, so playoff games never add to a streak or break it. That is why a streak can carry from one season into the next even if the team lost in the playoffs or missed them.' : kind === 'post' ? 'On the Playoffs button only Diablo Bowl bracket games count (including its 3rd place game), so a streak is a run of playoff wins or losses.' : kind === 'suck' ? 'On the Suckoffs button only Suckoffs bracket games count (including its 3rd place game).' : 'On the All games button the regular season and every bracket game count together, so a playoff loss ends a streak.') + ' ACTIVE shows only for current owners.</div>';
   }
 
   // ---------- shell ----------
@@ -266,15 +267,26 @@
   }
   function trophies(k) { var o = honors().by[k]; return o ? o.champ.length : 0; }
 
+  function meKey() {   // the owner who is logged in, from MFL's franchise id for the newest season (the commissioner view, 0000, has none)
+    try {
+      var id = (typeof franchise_id !== 'undefined' && franchise_id) ? String(franchise_id) : '';
+      if (!id || id === '0000' || !data) return '';
+      var sn = data.seasons[data.years[data.years.length - 1]], f = sn && sn.franchises[id];
+      return f ? (f.ownerKey || '') : '';
+    } catch (e) { return ''; }
+  }
   function viewOwners(only) {
     var hn = honors().by, ov = calc.overall(data.games, 'reg'), rec0 = {};
     ov.forEach(function (o) { rec0[o.owner] = o; });
     var cy = data.years[data.years.length - 1];
     var keys = Object.keys(data.owners).filter(function (k) { return k !== 'unknown' && rec0[k]; });
-    keys.sort(function (a, b) {
+    function firstYear(k) { var m = 9999; data.owners[k].seasons.forEach(function (x) { if (x.y < m) m = x.y; }); return m; }
+    function lastYear(k) { var m = 0; data.owners[k].seasons.forEach(function (x) { if (x.y > m) m = x.y; }); return m; }
+    var me = meKey();
+    keys.sort(function (a, b) {   // seniority: who joined first, then who stayed longer, then most games
       var aa = isActive(a) ? 1 : 0, bb = isActive(b) ? 1 : 0;
       if (aa !== bb) return bb - aa;
-      return (rec0[b].gp || 0) - (rec0[a].gp || 0);
+      return firstYear(a) - firstYear(b) || lastYear(b) - lastYear(a) || (rec0[b].gp || 0) - (rec0[a].gp || 0);
     });
     var hiScore = {};   // regular season highest scorer of each finished season (most points for)
     (function () {
@@ -300,16 +312,17 @@
       if (hiScore[k]) lines.push('Highest scorer (regular season) ' + hiScore[k].sort().join(', '));
       var act = isActive(k);
       return '<div class="rb-card"><div class="rb-ch">' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
-        '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div>' + (tx && tradeCount(k) ? '<button class="rb-tpb" data-tp="' + esc(k) + '">Trades (' + tradeCount(k) + ')</button>' : '') + '</div>' +
+        '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + (k === me ? ' <span class="rb-you">YOU</span>' : '') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div>' + (tx && tradeCount(k) ? '<button class="rb-tpb" data-tp="' + esc(k) + '">Trades (' + tradeCount(k) + ')</button>' : '') + '</div>' +
         '<div class="rb-cs"><b>' + rec(r.w, r.l, r.t) + '</b> <span>' + pct(r.pct) + ' regular season</span></div>' +
         (lines.length ? '<div class="rb-ct">' + lines.join('<br>') + '</div>' : '') +
         '<div class="rb-teams">' + teams.slice().reverse().map(function (t) { return '<div data-zt="' + esc(t.team) + '" data-zy="' + yr(t.from, t.to) + '" data-zh="' + esc(t.helmet || '') + '" data-zb="' + esc(t.banner || '') + '">' + (t.helmet ? '<img class="hm" src="' + esc(t.helmet) + '" alt="" onerror="this.style.display=\'none\'">' : '') + (t.banner ? '<img class="bn" src="' + esc(t.banner) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(t.team) + '</span><small>' + yr(t.from, t.to) + (t.helmet && !t.banner ? ' - helmet only' : '') + '</small></div>'; }).join('') + '</div></div>';
     }
     if (only) return (rec0[only] && data.owners[only]) ? card(only) : '';
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
+    if (me && cur.indexOf(me) > 0) { cur.splice(cur.indexOf(me), 1); cur.unshift(me); }   // the logged-in owner's card comes first
     return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
       '<div class="rb-box"><h3>Former owners</h3><div class="rb-cards">' + old.map(card).join('') + '</div></div>' +
-      '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Highest scorer is the team with the most regular season points in a finished season (the same record as Most points in a season under Team points). Records are regular season. Each team row shows a new helmet and banner whenever the art changed, newest first. 2014 teams only had helmets, so they show no banner. Click any picture to enlarge it.</div>';
+      '<div class="rb-note">Owners are listed by seniority, the one who joined first on top, current owners first and then former owners. When you are logged in as an owner, your card comes first and is tagged YOU. Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Highest scorer is the team with the most regular season points in a finished season (the same record as Most points in a season under Team points). Records are regular season. Each team row shows a new helmet and banner whenever the art changed, newest first. 2014 teams only had helmets, so they show no banner. Click any picture to enlarge it.</div>';
   }
 
   // ---------- transactions ----------
@@ -645,7 +658,7 @@
       return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(x.o, false) + '</td><td>' + esc(teamOf(x.o, x.y)) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '-' + x.l + (x.t ? '-' + x.t : '') + '</td><td class="n' + (ssort === 'TPS' ? ' hi' : '') + '">' + f2(x.pf) + '</td><td class="n' + (ssort === 'OPPTPS' ? ' hi' : '') + '">' + f2(x.pa) + '</td></tr>';
     }).join('');
     return bar + table((sdir === 'MOST' ? 'Most ' : 'Least ') + nm + ' in a season', th(['#', 'Owner', 'Team that year', '#Season', '#Record', '#Points for', '#Points against']), body) +
-      '<div class="rb-note">The buttons above choose which games are counted. Regular season is the regular season only: 14 games a year since 2021, and 13 weeks from 2014 to 2020 (with one double matchup week). Playoffs is every bracket game, including the consolation brackets such as the Suckoffs, so a team can have a playoff record without playing for the title. All games is both together. A season still being played is left out. We use our own saved games here because MFL\'s Season Records report counts playoff games and cannot be limited to the regular season for every year.</div>';
+      '<div class="rb-note">The buttons above choose which games are counted. Regular season is the regular season only: 14 games a year since 2021, and 13 weeks from 2014 to 2020 (with one double matchup week). Playoffs is the Diablo Bowl bracket and its 3rd place game. Suckoffs is the Suckoffs bracket and its 3rd place game. All games is the regular season and both brackets together. A season still being played is left out. We use our own saved games here because MFL\'s Season Records report counts playoff games and cannot be limited to the regular season for every year.</div>';
   }
 
   // ---------- Player records (MFL's own Player Records report, read live and shown in our style) ----------
@@ -779,7 +792,7 @@
     var nav = [['highlights', 'Highlights'], ['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['seasons', 'Season records'], ['draft', 'Draft picks'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
-    var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
+    var fl = [['reg', 'Regular season'], ['post', 'Playoffs'], ['suck', 'Suckoffs'], ['all', 'All games']].map(function (v) {
       return '<button data-kind="' + v[0] + '" class="' + (kind === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
     var sel = '<select data-rows>' + [10, 25, 50, 100, 250, 5000].map(function (n) { return '<option value="' + n + '"' + (rows === n ? ' selected' : '') + '>' + (n === 5000 ? 'Show all' : 'Top ' + n) + '</option>'; }).join('') + '</select>';
@@ -1060,10 +1073,10 @@
   // was set or tied this season. Read only. Any failure just leaves the box out; nothing else on the page is touched.
   var watchTimer = null, watchBusy = false, watchAll = false, watchItems = [];
   var WATCH_NAMES = { overall: 'Overall', series: 'Series', points: 'Team points', misc: 'Misc and streaks', seasons: 'Season records', draft: 'Draft picks', tx: 'Transactions' };
-  var KIND_NAMES = { all: 'all games', reg: 'regular season', post: 'playoffs' };
+  var KIND_NAMES = { all: 'all games', reg: 'regular season', post: 'playoffs', suck: 'Suckoffs' };
   function watchRun(v) { return { overall: viewOverall, series: viewSeries, points: viewPoints, misc: viewMisc, seasons: viewSeasons, draft: viewDraft, tx: viewTx }[v](); }
   function watchCombos() {
-    var c = [], kinds = ['all', 'reg', 'post'];
+    var c = [], kinds = ['all', 'reg', 'post', 'suck'];
     ['overall', 'series', 'misc', 'seasons'].forEach(function (v) { kinds.forEach(function (k) { c.push({ view: v, kind: k }); }); });
     ['all', 'season', 'week'].forEach(function (p) { kinds.forEach(function (k) { c.push({ view: 'points', pts: p, kind: k }); }); });
     if (dr) c.push({ view: 'draft', kind: 'all' });

@@ -6,14 +6,15 @@
 (function () {
   'use strict';
 
-  // Which games count. kind: 'all' | 'reg' | 'post'.
-  // 'post' = games inside a playoff bracket (championship, 3rd place and consolation brackets), not every week after the regular season.
+  // Which games count. kind: 'all' | 'reg' | 'post' (Diablo Bowl bracket) | 'suck' (Suckoffs bracket).
+  // 'post' = games inside the Diablo Bowl bracket and its 3rd place game; 'suck' = the Suckoffs bracket and its 3rd place game. 'all' = regular season plus every bracket game.
   // opts.postBracketOnly=false would count every post-regular-season week instead.
   function keep(g, kind, opts) {
     if (g.a.r === '' || g.b.r === '') return false;                 // not played yet
     if (g.a.s === 0 && g.b.s === 0 && g.a.r === 'T') return false;  // MFL shows an unplayed game as a 0-0 tie
     if (kind === 'reg') return !g.post;
-    if (kind === 'post') return (opts && opts.postBracketOnly === false) ? g.post : !!g.bracket;
+    if (kind === 'post') return (opts && opts.postBracketOnly === false) ? g.post : (!!g.bracket && g.bc !== 'suck');   // the Diablo Bowl bracket and its 3rd place game
+    if (kind === 'suck') return !!g.bracket && g.bc === 'suck';                                                    // the Suckoffs bracket and its 3rd place game
     return true;
   }
   function sides(g) { return [[g.a, g.b], [g.b, g.a]]; }
