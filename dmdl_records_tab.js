@@ -784,7 +784,7 @@
     var x = td.textContent.trim(), m = x.match(/^(\d+)-(\d+)-(\d+)$/);
     if (m) { var g = +m[1] + +m[2] + +m[3]; return g ? (+m[1] + +m[3] / 2) + ((+m[1] + +m[3] / 2) / g) / 10 : null; }
     if (x === '' || x === '-') return null;
-    if (/^-?[\d,]*\.?\d+/.test(x)) return parseFloat(x.replace(/,/g, ''));
+    if (/^[+\-\u2212]?[\d,]*\.?\d+/.test(x)) return parseFloat(x.replace(/,/g, '').replace('\u2212', '-'));
     return x.toLowerCase();
   }
   function sortKey(t, i) { var h = t.closest('.rb-box'), h3 = h && h.querySelector('h3'); return view + '|' + txs + '|' + txm + '|' + (h3 ? h3.textContent : '') + '|' + i; }
