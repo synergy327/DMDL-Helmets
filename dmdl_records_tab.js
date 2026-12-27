@@ -1017,7 +1017,7 @@
     if (!al) return hlCard(label, it.owners.join(' & '), it.ent, it.val, unit, nav, hlNew(it));
     var same = al.owners.join(' & ') === it.owners.join(' & ') && al.val === it.val;
     nav.kind = 'all';
-    return hlCard(label, al.owners.join(' & '), al.ent + (same ? '' : ' (playoffs)'), al.val, unit, nav, hlNew(al), same ? 'Also the regular season record' : 'Regular season: ' + it.owners.join(' & ') + ' ' + it.val + ', ' + it.ent);
+    return hlCard(label, al.owners.join(' & '), al.ent + (same ? '' : ' (playoffs)'), al.val, unit, nav, hlNew(al), same ? 'Also the regular season record' : '');
   }
   function hlTitles() {
     var best = 0, who = [];
@@ -1038,7 +1038,7 @@
         if (cs) h += '<div class="rb-box"><h3>All records: ' + sec + '</h3><div class="rb-hg">' + cs + '</div></div>';
       });
     }
-    return h + '<div class="rb-note">Each card shows who holds the record right now, counting the regular season. The single week records show the best or worst score in any game, with the regular season mark under it. Only games between two teams count, so a team that was already out and just set a lineup is never included. The Regular season, All games and Playoffs buttons on each table still work. Tap a card to open the full table behind it. NEW means the record was set or tied this season. Cards update on their own as seasons are added.</div>';
+    return h + '<div class="rb-note">Each card shows who holds the record right now, counting the regular season. The single week records show the best or worst score in any game (the Regular season button on the table shows the regular season mark). Only games between two teams count, so a team that was already out and just set a lineup is never included. The Regular season, All games and Playoffs buttons on each table still work. Tap a card to open the full table behind it. NEW means the record was set or tied this season. Cards update on their own as seasons are added.</div>';
   }
 
   // ---------- Records Watch: records set or tied this season, drawn on the league home page ----------
