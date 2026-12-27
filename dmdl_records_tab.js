@@ -187,7 +187,7 @@
           l.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n">' + r.seasons + '</td><td class="n">' + f2(r.avg) + '</td><td class="n hi">' + f2(r.pts) + '</td></tr>'; }).join('')));
       });
     } else if (pts === 'season') {
-      var s = calc.seasonTotals(data.games, kind).filter(function (r) { return shown(r.owner) && complete(r.y); });
+      var s = calc.seasonTotals(data.games, kind).filter(function (r) { return shown(r.owner) && seasonOver(r.y); });
       [['Most points in a season', 'desc'], ['Fewest points in a season', 'asc']].forEach(function (d) {
         var l = calc.top(s, 'pts', rows, d[1]);
         pair.push(table(d[0], th(['#', 'Owner', 'Year', '#Games', '#Points']),
