@@ -184,6 +184,17 @@
         pair.push(table(d[0], th(['#', 'Owner', 'Year', '#Games', '#Points']),
           l.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td>' + r.y + '</td><td class="n">' + r.gp + '</td><td class="n hi">' + f2(r.pts) + '</td></tr>'; }).join('')));
       });
+      var pk = {};
+      data.games.forEach(function (g) {
+        if (g.post || g.a.r === '' || g.b.r === '' || (g.a.s === 0 && g.b.s === 0 && g.a.r === 'T')) return;   // regular season, played games only
+        [g.a, g.b].forEach(function (sd) { var sk = g.y + '|' + g.w + '|' + sd.f; if (pk[sk]) return; pk[sk] = 1; var k = sd.o + '|' + g.y, r = pk[k] || (pk[k] = { owner: sd.o, y: g.y, pts: 0, gp: 0 }); r.pts += sd.opt; r.gp++; });
+      });
+      var pl = Object.keys(pk).filter(function (k) { return k.indexOf('|') > 0 && k.split('|').length === 2; }).map(function (k) { return pk[k]; }).filter(function (r) { return shown(r.owner) && seasonOverReg(r.y); });
+      [['Fewest potential points in a season (regular season)', 'asc'], ['Most potential points in a season (regular season)', 'desc']].forEach(function (d) {
+        var l = calc.top(pl, 'pts', rows, d[1]);
+        pair.push(table(d[0], th(['#', 'Owner', 'Year', '#Games', '#Potential', '#Actual']),
+          l.map(function (r, i) { var act = calc.seasonTotals(data.games, 'reg').filter(function (z) { return z.owner === r.owner && z.y === r.y; })[0]; return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td>' + r.y + '</td><td class="n">' + r.gp + '</td><td class="n hi">' + f2(r.pts) + '</td><td class="n">' + (act ? f2(act.pts) : '-') + '</td></tr>'; }).join('')));
+      });
     } else {
       var w = calc.weekScores(data.games, kind).filter(function (r) { return shown(r.owner); });
       [['Most points in a week', 'desc'], ['Fewest points in a week', 'asc']].forEach(function (d) {
@@ -192,7 +203,7 @@
           l.map(function (r, i) { return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td>' + r.y + '</td><td>' + r.w + '</td><td class="n hi">' + f2(r.pts) + '</td><td>' + esc(shortName(r.vs)) + '</td></tr>'; }).join('')));
       });
     }
-    return out + '<div class="rb-two">' + pair.join('') + '</div>';
+    return out + '<div class="rb-two">' + pair.join('') + '</div>' + (pts === 'season' ? '<div class="rb-note">Potential points are the most a team could have scored each week with its best possible lineup (MFL\'s optimal points), regular season only, no playoffs. Actual is the points really scored. Most points in a season above follows the All games / Regular season / Playoffs buttons.</div>' : '');
   }
 
   function streakRow(r, i) {
@@ -532,44 +543,32 @@
       '<div class="rb-note">Read live from MFL\'s own League Awards report. MFL lists only the awards the commissioner has entered, so some seasons have fewer awards than others. The owner comes from matching the team name for that season.</div>';
   }
 
-  // ---------- Season records (MFL's own Season Records report, read live) ----------
-  var recIdx = null;
-  function ownerByRecord(y, w, l, ti, pf) {
-    if (!recIdx) recIdx = calc.overall(data.games, 'reg');
-    var hit = [];
-    recIdx.forEach(function (o) { var q = o.seasons[y]; if (q && q.w === w && q.l === l && q.t === ti && Math.abs(q.pf - pf) < 0.1) hit.push(o.owner); });
-    return hit.length === 1 ? hit[0] : '';
+  // ---------- Season records (from our own saved games, so the regular season / playoffs buttons work) ----------
+  var ssort = 'TPS', sdir = 'MOST';
+  function seasonOverReg(y) { var k = kind; kind = 'reg'; var r = seasonOver(y); kind = k; return r; }
+  function seasonOver(y) {   // true when every game that the current All / Regular / Playoffs choice covers has been played
+    var latest = data.years[data.years.length - 1]; if (y < latest) return true;
+    if (kind !== 'reg') return complete(y);
+    var s = data.seasons[y], mx = 0; data.games.forEach(function (g) { if (g.y === y && !g.post && g.a.r !== '' && g.w > mx) mx = g.w; });
+    return mx >= s.lastReg;
   }
-  var ssort = 'TPS', sdir = 'MOST', sq = {}, sbusy = false, serr = '';
-  async function loadSeasons() {
-    var key = ssort + sdir; if (sq[key] || sbusy) return; sbusy = true; serr = '';
-    try {
-      var y = data.years[data.years.length - 1], r = await fetch('/' + y + '/options?L=' + (window.DMDL_HISTORY_LEAGUE || '22116') + '&O=204&MOST_LEAST=' + sdir + '&SORT=' + ssort, { credentials: 'same-origin' }); if (!r.ok) throw new Error('http ' + r.status);
-      var d = new DOMParser().parseFromString(await r.text(), 'text/html'), out = [];
-      [].slice.call(d.querySelectorAll('table.report tr')).forEach(function (tr) {
-        var c = tr.cells; if (!c || c.length < 8 || tr.querySelector('th')) return;
-        out.push({ t: c[1].textContent.trim(), y: +c[2].textContent, w: +c[3].textContent, l: +c[4].textContent, ti: +c[5].textContent, pf: parseFloat(c[6].textContent), pa: parseFloat(c[7].textContent) });
-      });
-      if (!out.length) throw new Error('empty'); sq[key] = out;
-    } catch (e) { serr = 'MFL did not answer just now. Wait a moment and press Try again.'; }
-    sbusy = false; if (view === 'seasons') render();
-  }
+  function teamOf(k, y) { var ds = data.seasons[y], f; for (var id in ds.franchises) { f = ds.franchises[id]; if (f.ownerKey === k) return f.team || ''; } return ''; }
   function viewSeasons() {
-    var sorts = [['TPS', 'Points scored'], ['OPPTPS', 'Points allowed'], ['WINS', 'Wins'], ['LOSSES', 'Losses'], ['TIES', 'Ties']];
+    var sorts = [['TPS', 'Points scored'], ['OPPTPS', 'Points allowed'], ['WINS', 'Wins'], ['LOSSES', 'Losses'], ['TIES', 'Ties']], fld = { TPS: 'pf', OPPTPS: 'pa', WINS: 'w', LOSSES: 'l', TIES: 't' }[ssort];
     var bar = '<div class="rb-filters">' + sorts.map(function (v) { return '<button data-ssort="' + v[0] + '" class="' + (ssort === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('') +
       '<button data-sdir="MOST" class="' + (sdir === 'MOST' ? 'on' : '') + '">Most</button><button data-sdir="LEAST" class="' + (sdir === 'LEAST' ? 'on' : '') + '">Least</button></div>';
-    var l = sq[ssort + sdir];
-    if (!l) {
-      if (!sbusy && !serr) loadSeasons();
-      return bar + (serr ? '<div class="rb-note">' + esc(serr) + ' <button data-sretry>Try again</button></div>' : '<div class="rb-note">Loading from MFL...</div>');
-    }
+    var l = [];
+    calc.overall(data.games, kind).forEach(function (o) {
+      if (!shown(o.owner)) return;
+      Object.keys(o.seasons).forEach(function (y) { var q = o.seasons[y]; if (seasonOver(+y)) l.push({ o: o.owner, y: +y, w: q.w, l: q.l, t: q.t, pf: q.pf, pa: q.pa }); });
+    });
+    l.sort(function (a, b) { return (sdir === 'MOST' ? b[fld] - a[fld] : a[fld] - b[fld]) || b.y - a.y; });
     var nm = (sorts.filter(function (v) { return v[0] === ssort; })[0] || [0, ''])[1].toLowerCase();
-    var body = l.filter(function (x) { return complete(x.y); }).slice(0, rows).map(function (x, i) {
-      var ok = (x.t ? ownerByTeam(x.y, x.t) : '') || ownerByRecord(x.y, x.w, x.l, x.ti, x.pf);
-      return '<tr><td class="rk">' + (i + 1) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + (x.t ? esc(x.t) : '<small>name missing in MFL</small>') + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '-' + x.l + (x.ti ? '-' + x.ti : '') + '</td><td class="n' + (ssort === 'TPS' ? ' hi' : '') + '">' + x.pf.toFixed(2) + '</td><td class="n' + (ssort === 'OPPTPS' ? ' hi' : '') + '">' + x.pa.toFixed(2) + '</td><td class="n">' + (x.w + x.l + x.ti ? (x.pf / (x.w + x.l + x.ti)).toFixed(2) : '-') + '</td><td class="n">' + (x.w + x.l + x.ti ? (x.pa / (x.w + x.l + x.ti)).toFixed(2) : '-') + '</td></tr>';
+    var body = l.slice(0, rows).map(function (x, i) {
+      return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(x.o, false) + '</td><td>' + esc(teamOf(x.o, x.y)) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '-' + x.l + (x.t ? '-' + x.t : '') + '</td><td class="n' + (ssort === 'TPS' ? ' hi' : '') + '">' + f2(x.pf) + '</td><td class="n' + (ssort === 'OPPTPS' ? ' hi' : '') + '">' + f2(x.pa) + '</td></tr>';
     }).join('');
-    return bar + table((sdir === 'MOST' ? 'Most ' : 'Least ') + nm + ' in a season', th(['#', 'Owner', 'Team that year', '#Season', '#Record', '#Points for', '#Points against', '#For per game', '#Against per game']), body) +
-      '<div class="rb-note">Read live from MFL\'s own Season Records report, so it is always current. Seasons still being played are left out. Per game columns are there because 2014 had fewer games than later seasons. Use the Top N menu above to show more rows. The owner comes from matching the team name for that season.</div>';
+    return bar + table((sdir === 'MOST' ? 'Most ' : 'Least ') + nm + ' in a season', th(['#', 'Owner', 'Team that year', '#Season', '#Record', '#Points for', '#Points against']), body) +
+      '<div class="rb-note">Follows the All games / Regular season / Playoffs buttons above (choose Regular season for the 14-game regular season only). Seasons still being played are left out. MFL\'s own Season Records report counts playoff games and cannot be limited to the regular season for every year (2014 to 2020 had 13 regular season weeks with one double matchup week, 2021 on has 14), so this view uses our saved games instead.</div>';
   }
 
   // ---------- Player records (MFL's own Player Records report, read live and shown in our style) ----------
@@ -780,7 +779,6 @@
     else if (t.hasAttribute('data-pst')) pst = t.getAttribute('data-pst');
     else if (t.hasAttribute('data-pretry')) { perr = ''; }
     else if (t.hasAttribute('data-awretry')) { awErr = ''; }
-    else if (t.hasAttribute('data-sretry')) { serr = ''; }
     else if (t.hasAttribute('data-ssort')) ssort = t.getAttribute('data-ssort');
     else if (t.hasAttribute('data-sdir')) sdir = t.getAttribute('data-sdir');
     else if (t.hasAttribute('data-pall')) pgAll = !pgAll;
