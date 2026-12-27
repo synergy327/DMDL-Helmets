@@ -965,7 +965,7 @@
       var tds = [].slice.call(tr.children), owners = [], ent = [], val = '';
       tds.forEach(function (td, i) {
         var o = td.querySelector('.own');
-        if (o) { var sp = o.querySelector('span'); if (sp) { var c = sp.cloneNode(true); [].forEach.call(c.querySelectorAll('small'), function (z) { z.remove(); }); owners.push(c.textContent.trim()); } return; }
+        if (o) { var sp = /^owner/.test(heads[i] || '') ? o.querySelector('span') : null; if (sp) { var c = sp.cloneNode(true); [].forEach.call(c.querySelectorAll('small'), function (z) { z.remove(); }); owners.push(c.textContent.trim()); } return; }
         if (/^(year|season|week|date|opponent|vs|round|against)$/.test(heads[i] || '')) ent.push(td.textContent.trim());
         if (!val && /(^| )hi( |$)/.test(td.className)) val = td.textContent.trim();
       });
@@ -974,8 +974,8 @@
     });
     return out;
   }
-  function watchScan(done) {
-    var cy = data.years[data.years.length - 1], combos = watchCombos(), prev = watchPrev(cy), full = { data: data, tx: tx, dr: dr }, found = {}, i = 0;
+  function watchScan(done, as) {
+    var cy = as || data.years[data.years.length - 1], combos = watchCombos(), prev = watchPrev(cy), full = as ? watchPrev(as + 1) : { data: data, tx: tx, dr: dr }, found = {}, i = 0;
     function step() {
       if (i >= combos.length) { done(cy, Object.keys(found).map(function (k) { return found[k]; })); return; }
       var c = combos[i++], sv = { view: view, kind: kind, pts: pts, txm: txm, txs: txs, activeOnly: activeOnly, rows: rows, data: data, tx: tx, dr: dr };
@@ -1050,7 +1050,7 @@
     h += (items.length > 6 ? '<button data-rwall>' + (watchAll ? 'Show fewer' : 'Show all ' + items.length) + '</button>' : '') + '<button data-rwopen>Open the Record Book</button>';
     if (box.getAttribute('data-h') !== h) { box.innerHTML = h; box.setAttribute('data-h', h); }
   }
-  window.DMDLRecordWatch = { run: runWatch, items: function () { return watchItems; } };
+  window.DMDLRecordWatch = { run: runWatch, items: function () { return watchItems; }, replay: function (y, cb) { watchScan(function (cy, items) { cb(items); }, y); } };
 
   function start() {
     root = document.getElementById('dmdl-records');
