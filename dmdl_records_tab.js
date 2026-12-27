@@ -653,7 +653,7 @@
       [].slice.call(d.querySelectorAll('table.report tr')).forEach(function (tr) {
         var c = tr.cells; if (!c || c.length < 7 || tr.querySelector('th')) return;
         var pl = c[2].textContent.trim().replace(/\s+/g, ' '), tk = pl.split(' '), pos = tk.pop(), nfl = tk.pop(), nm = tk.join(' ').split(', ');
-        var st = c[5].textContent.trim().replace(/\s+/g, ' '), m = st.match(/^(.*) - (NS|S)$/);
+        var st = c[5].textContent.trim().replace(/\s+/g, ' '), m = st.match(/^(.*) - (NS|S|TS)$/);
         out.push({ rk: parseInt(c[1].textContent, 10) || '', name: nm.length > 1 ? nm[1] + ' ' + nm[0] : nm[0], pos: pos, nfl: nfl, y: +c[3].textContent, w: +c[4].textContent, team: m ? m[1] : st, s: m ? m[2] : '', pts: c[6].textContent.trim() });
       });
       if (!out.length) throw new Error('empty'); pq[u] = out;
@@ -674,10 +674,10 @@
       body = table('Most points by a player in a single week', th(['#', 'Player', 'Pos', 'NFL', 'Owner', 'Team that year', '#Season', '#Week', '#Points']),
         l.map(function (x, i) {
           var ok = ownerByTeam(x.y, x.team);
-          return '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(x.name) + (x.s === 'NS' ? ' <small>bench</small>' : '') + '</td><td>' + esc(x.pos) + '</td><td>' + esc(x.nfl) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.team) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '</td><td class="n hi">' + esc(x.pts) + '</td></tr>';
+          return '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(x.name) + (x.s === 'NS' ? ' <small>bench</small>' : x.s === 'TS' ? ' <small>taxi</small>' : '') + '</td><td>' + esc(x.pos) + '</td><td>' + esc(x.nfl) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.team) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '</td><td class="n hi">' + esc(x.pts) + '</td></tr>';
         }).join(''));
     }
-    return bar + body + '<div class="rb-note">Read live from MFL\'s own Player Records report, so it is always current. The owner comes from matching the team name for that season. Bench means the player was not started that week.</div>';
+    return bar + body + '<div class="rb-note">Read live from MFL\'s own Player Records report, so it is always current. The owner comes from matching the team name for that season. Bench means the player was not started that week. Taxi means he was on a taxi squad. Weeks run through the last NFL week, so playoff weeks are included.</div>';
   }
   function viewFlow() {
     var all = allTrades().all, yrs = tx.seasons.map(function (s) { return s.year; }).sort(function (a, b) { return b - a; });
