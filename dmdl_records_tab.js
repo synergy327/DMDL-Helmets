@@ -267,6 +267,12 @@
       if (aa !== bb) return bb - aa;
       return (rec0[b].gp || 0) - (rec0[a].gp || 0);
     });
+    var hiScore = {};   // regular season highest scorer of each finished season (most points for)
+    (function () {
+      var best = {};
+      calc.seasonTotals(data.games, 'reg').forEach(function (r) { if (!seasonOverReg(r.y)) return; if (!best[r.y] || r.pts > best[r.y].pts) best[r.y] = r; });
+      Object.keys(best).forEach(function (y) { var k = best[y].owner; (hiScore[k] = hiScore[k] || []).push(+y); });
+    })();
     function card(k) {
       var o = data.owners[k], r = rec0[k], ss = o.seasons.slice().sort(function (a, b) { return a.y - b.y; }), l = ss[ss.length - 1];
       var ba = bestArt(k), img = ba.helmet || ba.banner;
@@ -282,6 +288,7 @@
       if (hh.second.length) lines.push('Runner-up ' + hh.second.join(', '));
       if (hh.third.length) lines.push('Third place ' + hh.third.join(', '));
       if (hh.queen.length) lines.push('Queen of the Suckoffs ' + hh.queen.join(', '));
+      if (hiScore[k]) lines.push('Highest scorer (regular season) ' + hiScore[k].sort().join(', '));
       var act = isActive(k);
       return '<div class="rb-card"><div class="rb-ch">' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
         '<div><div class="rb-cn">' + esc(o.display) + (act ? '' : ' <span class="rb-former">FORMER</span>') + '</div><div class="rb-sub">' + yr(ss[0].y, l.y) + ' - ' + ss.length + (ss.length === 1 ? ' season' : ' seasons') + '</div></div>' + (tx && tradeCount(k) ? '<button class="rb-tpb" data-tp="' + esc(k) + '">Trades (' + tradeCount(k) + ')</button>' : '') + '</div>' +
@@ -292,7 +299,7 @@
     var cur = keys.filter(isActive), old = keys.filter(function (k) { return !isActive(k); });
     return '<div class="rb-box"><h3>Current owners</h3><div class="rb-cards">' + cur.map(card).join('') + '</div></div>' +
       '<div class="rb-box"><h3>Former owners</h3><div class="rb-cards">' + old.map(card).join('') + '</div></div>' +
-      '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Records are regular season. Each team row shows a new helmet and banner whenever the art changed, newest first. 2014 teams only had helmets, so they show no banner. Click any picture to enlarge it.</div>';
+      '<div class="rb-note">Titles come from the playoff brackets: the Diablo Bowl final, the third place game and the Suckoffs final. Highest scorer is the team with the most regular season points in a finished season (the same record as Most points in a season under Team points). Records are regular season. Each team row shows a new helmet and banner whenever the art changed, newest first. 2014 teams only had helmets, so they show no banner. Click any picture to enlarge it.</div>';
   }
 
   // ---------- transactions ----------
