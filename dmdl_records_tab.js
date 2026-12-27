@@ -216,7 +216,7 @@
   }
 
   function streakRow(r, i) {
-    return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n hi">' + r.len + '</td><td>' + r.from.y + ' wk ' + r.from.w + '</td><td>' + r.to.y + ' wk ' + r.to.w + (r.active ? '<span class="act">ACTIVE</span>' : '') + '</td></tr>';
+    return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n hi">' + r.len + '</td><td>' + r.from.y + ' wk ' + r.from.w + '</td><td>' + r.to.y + ' wk ' + r.to.w + (r.active && isActive(r.owner) ? '<span class="act">ACTIVE</span>' : '') + '</td></tr>';
   }
 
   function viewMisc() {
@@ -237,7 +237,7 @@
       gameTbl('Largest point difference', 'diff', 'desc', '#Margin') + gameTbl('Smallest point difference', 'diff', 'asc', '#Margin') +
       table('Longest winning streaks', sh, st.winning.slice(0, rows).map(streakRow).join('')) +
       table('Longest losing streaks', sh, st.losing.slice(0, rows).map(streakRow).join('')) +
-      '</div><div class="rb-note">Streaks run across seasons: a streak that starts late in one year and keeps going into the next is one streak. A tie ends it. Bye weeks do not.</div>';
+      '</div><div class="rb-note">Streaks run across seasons: a streak that starts late in one year and keeps going into the next is one streak. A tie ends it. Bye weeks do not. ' + (kind === 'reg' ? 'On the Regular season button only regular season games count, so playoff games never add to a streak or break it. That is why a streak can carry from one season into the next even if the team lost in the playoffs or missed them.' : kind === 'post' ? 'On the Playoffs button only bracket games count, so a streak is a run of playoff wins or losses.' : 'On the All games button the regular season and bracket games count together, so a playoff loss ends a streak.') + ' ACTIVE shows only for current owners.</div>';
   }
 
   // ---------- shell ----------
@@ -581,7 +581,7 @@
   }
 
   // ---------- Awards (MFL's own League Awards report, read live) ----------
-  var aw = null, awBusy = false, awErr = '';
+  var aw = null, awBusy = false, awErr = '', awOpen = {};
   async function loadAwards() {
     if (aw || awBusy) return; awBusy = true; awErr = '';
     try {
@@ -600,14 +600,24 @@
       if (!awBusy && !awErr) loadAwards();
       return awErr ? '<div class="rb-note">' + esc(awErr) + ' <button data-awretry>Try again</button></div>' : '<div class="rb-note">Loading from MFL...</div>';
     }
-    var order = {}, titles = [];
-    aw.forEach(function (x) { if (order[x.a] === undefined) { order[x.a] = titles.length; titles.push(x.a); } });
-    var body = aw.map(function (x) {
-      var ok = ownerByTeam(x.y, x.t);
-      return '<tr><td class="n">' + x.y + '</td><td>' + esc(x.a) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.n) + '</td></tr>';
+    function awName(n) { var o = (n.match(/\(/g) || []).length, c = (n.match(/\)/g) || []).length; return o > c ? n + ')' : n; }   // a name with an open bracket gets its closing bracket
+    var by = {}, ys = [];
+    aw.forEach(function (x) { if (!by[x.y]) { by[x.y] = []; ys.push(x.y); } by[x.y].push(x); });
+    ys.sort(function (a, b) { return b - a; });
+    var tools = ys.length < 2 ? '' : '<div class="rb-filters"><button data-awall="1">Open all seasons</button><button data-awall="0">Close all seasons</button></div>';
+    var secs = ys.map(function (y) {
+      var list = by[y];
+      if (awOpen[y] === undefined) awOpen[y] = (y === ys[0]);
+      var open = awOpen[y];
+      var head = '<button class="rb-sec" data-awsec="' + y + '">' + (open ? '&#9662; ' : '&#9656; ') + y + '<small>' + list.length + ' award' + (list.length === 1 ? '' : 's') + '</small></button>';
+      if (!open) return head;
+      var body = list.map(function (x) {
+        var ok = ownerByTeam(x.y, x.t);
+        return '<tr><td>' + esc(awName(x.a)) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.t) + '</td></tr>';
+      }).join('');
+      return head + '<div class="rb-box"><div class="rb-scroll"><table data-nosort="1"><tr>' + th(['Award', 'Owner', 'Team that year']) + '</tr>' + body + '</table></div></div>';
     }).join('');
-    return table('League awards', th(['#Season', 'Award', 'Owner', 'Team that year', 'Comments']), body) +
-      '<div class="rb-note">Read live from MFL\'s own League Awards report. MFL lists only the awards the commissioner has entered, so some seasons have fewer awards than others. The owner comes from matching the team name for that season.</div>';
+    return tools + secs + '<div class="rb-note">Read live from MFL\'s own League Awards report. Grouped by season, newest first; click a season to open or close it. MFL lists only the awards the commissioner has entered, so some seasons have fewer awards than others. The owner comes from matching the team name for that season.</div>';
   }
 
   // ---------- Season records (from our own saved games, so the regular season / playoffs buttons work) ----------
@@ -635,7 +645,7 @@
       return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(x.o, false) + '</td><td>' + esc(teamOf(x.o, x.y)) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '-' + x.l + (x.t ? '-' + x.t : '') + '</td><td class="n' + (ssort === 'TPS' ? ' hi' : '') + '">' + f2(x.pf) + '</td><td class="n' + (ssort === 'OPPTPS' ? ' hi' : '') + '">' + f2(x.pa) + '</td></tr>';
     }).join('');
     return bar + table((sdir === 'MOST' ? 'Most ' : 'Least ') + nm + ' in a season', th(['#', 'Owner', 'Team that year', '#Season', '#Record', '#Points for', '#Points against']), body) +
-      '<div class="rb-note">Follows the All games / Regular season / Playoffs buttons above (choose Regular season for the 14-game regular season only). Seasons still being played are left out. MFL\'s own Season Records report counts playoff games and cannot be limited to the regular season for every year (2014 to 2020 had 13 regular season weeks with one double matchup week, 2021 on has 14), so this view uses our saved games instead.</div>';
+      '<div class="rb-note">The buttons above choose which games are counted. Regular season is the regular season only: 14 games a year since 2021, and 13 weeks from 2014 to 2020 (with one double matchup week). Playoffs is every bracket game, including the consolation brackets such as the Suckoffs, so a team can have a playoff record without playing for the title. All games is both together. A season still being played is left out. We use our own saved games here because MFL\'s Season Records report counts playoff games and cannot be limited to the regular season for every year.</div>';
   }
 
   // ---------- Player records (MFL's own Player Records report, read live and shown in our style) ----------
@@ -667,7 +677,7 @@
   function viewPlayers() {
     var u = pUrl(), l = pq[u];
     var yrs = '<select data-pyr><option value="">All years</option>' + data.years.slice().reverse().map(function (y) { return '<option value="' + y + '"' + (String(pyr) === String(y) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>';
-    var sts = [['', 'Any status'], ['S', 'Starters'], ['NS', 'Non-starters']].map(function (v) { return '<button data-pst="' + v[0] + '" class="' + (pst === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
+    var sts = [['', 'Any status'], ['S', 'Started'], ['NS', 'Not started']].map(function (v) { return '<button data-pst="' + v[0] + '" class="' + (pst === v[0] ? 'on' : '') + '">' + v[1] + '</button>'; }).join('');
     var psel = '<select data-ppos><option value="">All positions</option>' + ['QB', 'RB', 'WR', 'TE', 'PK'].map(function (q) { return '<option value="' + q + '"' + (ppos === q ? ' selected' : '') + '>' + q + '</option>'; }).join('') + '</select>';
     var csel = '<select data-pcnt>' + [25, 50, 100].map(function (n) { return '<option value="' + n + '"' + (pcnt === n ? ' selected' : '') + '>Top ' + n + '</option>'; }).join('') + '</select>';
     var bar = '<div class="rb-filters">' + sts + yrs + psel + csel + '</div>', body;
@@ -675,13 +685,13 @@
       if (!pbusy && !perr) loadPlayers();
       body = perr ? '<div class="rb-note">' + esc(perr) + ' <button data-pretry>Try again</button></div>' : '<div class="rb-note">Loading from MFL...</div>';
     } else {
-      body = table('Most points by a player in a single week', th(['#', 'Player', 'Pos', 'NFL', 'Owner', 'Team that year', '#Season', '#Week', '#Points']),
+      body = table('Most points by a player in a single week', th(['#', 'Player', 'Status', 'Pos', 'NFL', 'Owner', 'Team that year', '#Season', '#Week', '#Points']),
         l.map(function (x, i) {
           var ok = ownerByTeam(x.y, x.team);
-          return '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(x.name) + (x.s === 'NS' ? ' <small>bench</small>' : x.s === 'TS' ? ' <small>taxi</small>' : '') + '</td><td>' + esc(x.pos) + '</td><td>' + esc(x.nfl) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.team) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '</td><td class="n hi">' + esc(x.pts) + '</td></tr>';
+          return '<tr><td class="rk">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td>' + (x.s === 'NS' ? 'Not started' : x.s === 'TS' ? 'Taxi' : x.s === 'S' ? 'Started' : '-') + '</td><td>' + esc(x.pos) + '</td><td>' + esc(x.nfl) + '</td><td>' + (ok ? ownerCell(ok, false) : '-') + '</td><td>' + esc(x.team) + '</td><td class="n">' + x.y + '</td><td class="n">' + x.w + '</td><td class="n hi">' + esc(x.pts) + '</td></tr>';
         }).join(''));
     }
-    return bar + body + '<div class="rb-note">Read live from MFL\'s own Player Records report, so it is always current. The owner comes from matching the team name for that season. Bench means the player was not started that week. Taxi means he was on a taxi squad. Weeks run through the last NFL week, so playoff weeks are included.</div>';
+    return bar + body + '<div class="rb-note">Read live from MFL\'s own Player Records report, so it is always current. The owner comes from matching the team name for that season. Status is the tag MFL gives that player for the week: Started (S), Not started (NS) or Taxi (TS, on a taxi squad). Weeks run through the last NFL week, so playoff weeks are included.</div>';
   }
   function viewFlow() {
     var all = allTrades().all, yrs = tx.seasons.map(function (s) { return s.year; }).sort(function (a, b) { return b - a; });
@@ -924,6 +934,8 @@
     else if (t.hasAttribute('data-txs')) txs = t.getAttribute('data-txs');
     else if (t.hasAttribute('data-nt')) ntOpen = !ntOpen;
     else if (t.hasAttribute('data-hlall')) hlAll = !hlAll;
+    else if (t.hasAttribute('data-awsec')) { var ay = t.getAttribute('data-awsec'); awOpen[ay] = !awOpen[ay]; }
+    else if (t.hasAttribute('data-awall')) { var aon = t.getAttribute('data-awall') === '1'; (aw || []).forEach(function (x) { awOpen[x.y] = aon; }); }
     else if (t.hasAttribute('data-tlsec')) { var ty = t.getAttribute('data-tlsec'); tlOpen[ty] = !tlOpen[ty]; }
     else if (t.hasAttribute('data-tlall')) { var on = t.getAttribute('data-tlall') === '1'; tx.seasons.forEach(function (s) { tlOpen[s.year] = on; }); }
     else if (t.hasAttribute('data-pst')) pst = t.getAttribute('data-pst');
@@ -1014,10 +1026,10 @@
   function hlCardFor(items, it, label, unit, nav) {
     var al = null;
     if (it.c.view === 'points' && it.c.pts === 'week') items.forEach(function (x) { if (x.k === 'all' && x.title === it.title) al = x; });
-    if (!al) return hlCard(label, it.owners.join(' & '), it.ent, it.val, unit, nav, hlNew(it));
+    if (!al) return hlCard(label, it.owners.join(' & '), it.ent, it.val, unit, nav, hlNew(it), /^(overall|points|misc|seasons)$/.test(it.c.view) ? 'Regular season' : '');
     var same = al.owners.join(' & ') === it.owners.join(' & ') && al.val === it.val;
     nav.kind = 'all';
-    return hlCard(label, al.owners.join(' & '), al.ent + (same ? '' : ' (playoffs)'), al.val, unit, nav, hlNew(al), same ? 'Also the regular season record' : '');
+    return hlCard(label, al.owners.join(' & '), al.ent + (same ? '' : ' (playoffs)'), al.val, unit, nav, hlNew(al), same ? 'Any game. Also the regular season record' : 'Any game');
   }
   function hlTitles() {
     var best = 0, who = [];
@@ -1027,14 +1039,16 @@
   function viewHighlights() {
     var items = hlCollect(), picks = '', i;
     hlNav = [];
-    HL_PICK.forEach(function (p) { var it = hlFind(items, p); if (it) picks += hlCardFor(items, it, p.label, p.unit, { view: p.v, pts: p.p, txs: p.s, txm: p.m }); });
+    var hlSeen = {};   // the same holder and value is shown once, so a record that sits in two tables is not repeated
+    function hlKey(x) { return x.owners.join('&') + '|' + x.val; }
+    HL_PICK.forEach(function (p) { var it = hlFind(items, p); if (it) hlSeen[hlKey(it)] = 1; if (it) picks += hlCardFor(items, it, p.label, p.unit, { view: p.v, pts: p.p, txs: p.s, txm: p.m }); });
     var t = hlTitles(); if (t) picks += hlCard('Most titles', t.who, '', String(t.n), '', { view: 'owners' });
     var h = '<div class="rb-box"><h3>Headline records</h3><div class="rb-hg">' + picks + '</div></div>';
     h += '<div style="margin:12px 0"><button data-hlall>' + (hlAll ? 'Hide all records' : 'Show all records') + '</button></div>';
     if (hlAll) {
       ['Standings', 'Records', 'Moves'].forEach(function (sec) {
         var cs = '';
-        items.forEach(function (it) { if (it.sect === sec && it.k !== 'all') cs += hlCardFor(items, it, it.title, '', { view: it.c.view, pts: it.c.pts, txs: it.c.txs, txm: it.c.txm }); });
+        items.forEach(function (it) { if (it.sect === sec && it.k !== 'all' && !hlSeen[hlKey(it)]) { hlSeen[hlKey(it)] = 1; cs += hlCardFor(items, it, it.title, '', { view: it.c.view, pts: it.c.pts, txs: it.c.txs, txm: it.c.txm }); } });
         if (cs) h += '<div class="rb-box"><h3>All records: ' + sec + '</h3><div class="rb-hg">' + cs + '</div></div>';
       });
     }
