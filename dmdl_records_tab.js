@@ -64,7 +64,7 @@
     '#dmdl-records .rb-ct{font-size:12px;color:' + P.silver + ';margin:4px 0 6px;line-height:1.5}' +
     '#dmdl-records .rb-teams{border-top:1px solid ' + P.line + ';margin-top:6px;padding-top:6px;font-size:12px}#dmdl-records .rb-teams div{display:flex;align-items:center;gap:6px;padding:2px 0}#dmdl-records .rb-teams div{flex-wrap:wrap}#dmdl-records .rb-teams img{display:block;object-fit:contain;cursor:zoom-in;flex:none}#dmdl-records .rb-teams img.hm{width:46px;height:34px;order:1}#dmdl-records .rb-teams img.bn{width:104px;height:39px;order:2}#dmdl-records .rb-teams span{font-size:13px;order:3}#dmdl-records .rb-teams small{order:4}#dmdl-records .rb-teams small{margin-left:auto;color:' + P.mute + '}' +
     '#dmdl-records th.srt{cursor:pointer;user-select:none}#dmdl-records th.srt:hover{color:' + P.white + '}#dmdl-records th.sd:after{content:" \\25BC";color:' + P.amber + '}#dmdl-records th.sa:after{content:" \\25B2";color:' + P.amber + '}' +
-    '@media(max-width:800px){#dmdl-records .rb-two{grid-template-columns:1fr}#dmdl-records h2{font-size:20px}#dmdl-records td,#dmdl-records th{padding:6px 8px}}';
+    '@media(max-width:800px){#dmdl-records .rb-two{grid-template-columns:1fr}#dmdl-records h2{font-size:20px}#dmdl-records td,#dmdl-records th{padding:6px 8px}}@media(max-width:600px){#dmdl-records .rb-hm{display:none}}';
 
   function style() {
     if (document.getElementById('dmdl-records-css')) return;
@@ -693,9 +693,9 @@
     var l = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (b.ki - b.ko) - (a.ki - a.ko) || b.tr - a.tr; });
     function net(v) { return '<td class="n' + (v > 0 ? ' hi' : '') + '">' + (v > 0 ? '+' : '') + v + '</td>'; }
     var f = '<div class="rb-filters"><select data-tfy><option value="">All seasons</option>' + yrs.map(function (y) { return '<option value="' + y + '"' + (String(tfY) === String(y) ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select></div>';
-    return f + table('Pick and player flow by owner', th(['#', 'Owner', '#Trades', '#Picks out', '#Picks in', '#Net picks', '#Players out', '#Players in', '#Net players']),
+    return f + table('Pick and player flow by owner', th(['#', 'Owner', '#Trades', '#Picks out', '#Picks in', '#Net picks', '#Players out', '#Players in', '#Net players']).replace('<th class="n">Players out','<th class="n rb-hm">Players out').replace('<th class="n">Players in','<th class="n rb-hm">Players in'),
       l.map(function (r, i) {
-        return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n">' + r.tr + '</td><td class="n">' + r.ko + '</td><td class="n">' + r.ki + '</td>' + net(r.ki - r.ko) + '<td class="n">' + r.po + '</td><td class="n">' + r.pi + '</td>' + net(r.pi - r.po) + '</tr>'; }).join('')) +
+        return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(r.owner, false) + '</td><td class="n">' + r.tr + '</td><td class="n">' + r.ko + '</td><td class="n">' + r.ki + '</td>' + net(r.ki - r.ko) + '<td class="n rb-hm">' + r.po + '</td><td class="n rb-hm">' + r.pi + '</td>' + net(r.pi - r.po) + '</tr>'; }).join('')) +
       '<div class="rb-note">Counts every draft pick and player an owner sent out and received in completed trades. Net is in minus out, so a plus means the owner took in more than they sent. Sorted by net picks, most gained first. Picks are future picks and current rookie draft picks; blind bid money is not counted. A trade where one owner is not shown (Current owners only) still counts for the owner who is.</div>';
   }
   function viewTx() {
