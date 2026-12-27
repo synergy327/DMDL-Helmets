@@ -9,7 +9,7 @@
 
   var P = { red: '#c8102e', amber: '#f6a73c', amberHi: '#ffd08a', white: '#e6e8ec', silver: '#c9ccd1', mute: '#a9adb5',
             panel: '#141214', line: '#2a262b', ok: '#5fe39a', black: '#0b0a0b' };
-  var view = 'overall', kind = 'all', rows = 10, pts = 'all', activeOnly = false;
+  var view = 'highlights', kind = 'all', rows = 10, pts = 'all', activeOnly = false;
   var root, data, calc;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -28,6 +28,9 @@
     '#dmdl-records button.rb-hof{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + ';font-weight:600}#dmdl-records button.rb-hof:hover{background:' + P.amberHi + '}' +
     '#dmdl-records button.on{background:' + P.red + ';color:#fff;border-color:' + P.red + '}' +
     '#dmdl-records .rb-filters button.on{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + '}' +
+    '#dmdl-records .rb-hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:10px}' +
+    '#dmdl-records .rb-hc{background:rgba(255,255,255,.04);border:1px solid ' + P.line + ';border-radius:6px;padding:8px 10px;cursor:pointer}#dmdl-records .rb-hc:hover{border-color:' + P.amber + '}' +
+    '#dmdl-records .rb-hc .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:' + P.mute + ';margin:0}#dmdl-records .rb-hc .v{font-size:20px;font-weight:600;color:' + P.amberHi + ';margin:2px 0 0}#dmdl-records .rb-hc .w{font-size:13px;color:' + P.white + ';margin:0}#dmdl-records .rb-hc .m{font-size:11px;color:' + P.mute + ';margin:2px 0 0}' +
     '#dmdl-records .rb-box{background:' + P.panel + ';border:1px solid ' + P.line + ';border-radius:6px;margin:12px 0;overflow:hidden}' +
     '#dmdl-records .rb-box h3{margin:0;padding:9px 14px;font-size:15px;letter-spacing:2px;text-transform:uppercase;color:' + P.amberHi + ';border-bottom:1px solid ' + P.line + ';background:#1b181b}' +
     '#dmdl-records .rb-scroll{overflow-x:auto}' +
@@ -762,7 +765,7 @@
     return h + '</div>';
   }
   function shell(inner, notes) {
-    var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['seasons', 'Season records'], ['draft', 'Draft picks'], ['tx', 'Transactions']].map(function (v) {
+    var nav = [['highlights', 'Highlights'], ['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['seasons', 'Season records'], ['draft', 'Draft picks'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
@@ -771,7 +774,7 @@
     var sel = '<select data-rows>' + [10, 25, 50, 100, 250, 5000].map(function (n) { return '<option value="' + n + '"' + (rows === n ? ' selected' : '') + '>' + (n === 5000 ? 'Show all' : 'Top ' + n) + '</option>'; }).join('') + '</select>';
     var actBtn = '<button data-active class="' + (activeOnly ? 'on' : '') + '">Current owners only</button>';
     // only show a control on the views it changes (kind: overall, series, points, misc, seasons; Top N: points, misc, draft, seasons, tx; current owners: all but awards, players, owners)
-    var useKind = { overall: 1, series: 1, points: 1, misc: 1, seasons: 1 }[view], useRows = { points: 1, misc: 1, draft: 1, seasons: 1, tx: 1 }[view], useAct = !{ awards: 1, players: 1, owners: 1 }[view];
+    var useKind = { overall: 1, series: 1, points: 1, misc: 1, seasons: 1 }[view], useRows = { points: 1, misc: 1, draft: 1, seasons: 1, tx: 1 }[view], useAct = !{ awards: 1, players: 1, owners: 1, highlights: 1 }[view];
     var bar = (useKind ? fl : '') + (useRows ? sel : '') + (useAct ? actBtn : '');
     var yrs = data ? data.years[0] + ' to ' + data.years[data.years.length - 1] : '';
     return '<div class="rb-head"><h2>Record Book</h2><span class="rb-sub">' + esc(yrs) + '</span></div>' +
@@ -820,7 +823,7 @@
   }
 
   function render() {
-    var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'awards' ? viewAwards() : view === 'seasons' ? viewSeasons() : view === 'draft' ? viewDraft() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
+    var inner = view === 'highlights' ? viewHighlights() : view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'awards' ? viewAwards() : view === 'seasons' ? viewSeasons() : view === 'draft' ? viewDraft() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
     var notes = [];
     inner = inner.replace(/<div class="rb-note">([\s\S]*?)<\/div>/g, function (m, t) { if (/^\s*Loading|<button/.test(t)) return m; notes.push(t); return ''; });
@@ -908,6 +911,7 @@
   function onClick(e) {
     if (e.target.closest && e.target.closest('[data-hof]')) { e.preventDefault(); openHof(); return; }
     var oe = e.target.closest && e.target.closest('[data-ot]'); if (oe && data) { ownOpen(oe.getAttribute('data-ot')); return; }
+    var hc = e.target.closest && e.target.closest('[data-hl]'); if (hc && data) { var hn = hlNav[+hc.getAttribute('data-hl')]; if (hn) { view = hn.view; kind = 'all'; if (hn.pts) pts = hn.pts; if (hn.txs) txs = hn.txs; if (hn.txm) txm = hn.txm; render(); } return; }
     var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
     var tpe = e.target.closest && e.target.closest('[data-tp]'); if (tpe && data && tx) { tpOpen(tpe.getAttribute('data-tp'), tpe.getAttribute('data-tpo')); return; }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
@@ -918,6 +922,7 @@
     else if (t.hasAttribute('data-txm')) txm = t.getAttribute('data-txm');
     else if (t.hasAttribute('data-txs')) txs = t.getAttribute('data-txs');
     else if (t.hasAttribute('data-nt')) ntOpen = !ntOpen;
+    else if (t.hasAttribute('data-hlall')) hlAll = !hlAll;
     else if (t.hasAttribute('data-tlsec')) { var ty = t.getAttribute('data-tlsec'); tlOpen[ty] = !tlOpen[ty]; }
     else if (t.hasAttribute('data-tlall')) { var on = t.getAttribute('data-tlall') === '1'; tx.seasons.forEach(function (s) { tlOpen[s.year] = on; }); }
     else if (t.hasAttribute('data-pst')) pst = t.getAttribute('data-pst');
@@ -940,6 +945,85 @@
     else if (t.hasAttribute('data-tly')) { tlY = t.value; render(); }
     else if (t.hasAttribute('data-tla')) { tlA = t.value; render(); }
     else if (t.hasAttribute('data-tlb')) { tlB = t.value; render(); }
+  }
+
+
+  // ---------- Highlights: the headline records on one screen, read from the same tables as every other view ----------
+  var hlCache = null, hlAll = false, hlNav = [];
+  var HL_SECT = { overall: 'Standings', points: 'Records', misc: 'Records', seasons: 'Records', draft: 'Records', tx: 'Moves' };
+  var HL_PICK = [
+    { v: 'overall', re: /^Overall record/, label: 'Most career wins' },
+    { v: 'points', p: 'all', re: /^Most points scored/, label: 'Most career points' },
+    { v: 'points', p: 'season', re: /^Most points in a season/, label: 'Most points in a season' },
+    { v: 'points', p: 'week', re: /^Most points in a week/, label: 'Most points in a week' },
+    { v: 'points', p: 'week', re: /^Fewest points in a week/, label: 'Fewest points in a week' },
+    { v: 'misc', re: /^Longest winning/, label: 'Longest winning streak', unit: ' games' },
+    { v: 'misc', re: /^Longest losing/, label: 'Longest losing streak', unit: ' games' },
+    { v: 'misc', re: /^Largest point difference/, label: 'Largest point difference' },
+    { v: 'tx', s: 'all', m: 'trades', label: 'Most trades, career' },
+    { v: 'tx', s: 'partners', label: 'Most trades between two owners' },
+    { v: 'tx', s: 'all', m: 'moves', label: 'Most total moves, career' }
+  ];
+  function hlCombos() {
+    var c = [{ view: 'overall' }, { view: 'misc' }, { view: 'seasons' }, { view: 'points', pts: 'all' }, { view: 'points', pts: 'season' }, { view: 'points', pts: 'week' }];
+    if (dr) c.push({ view: 'draft' });
+    if (tx) {
+      ['all', 'season'].forEach(function (x) { TXM.forEach(function (m) { if (m[0] !== 'props') c.push({ view: 'tx', txs: x, txm: m[0] }); }); });
+      c.push({ view: 'tx', txs: 'partners' });
+    }
+    return c;
+  }
+  function hlCollect() {
+    var key = data.games.length + '|' + (tx ? tx.seasons.length : 0) + '|' + (dr ? 1 : 0) + '|' + data.years.length;
+    if (hlCache && hlCache.key === key) return hlCache.items;
+    var items = [], seen = {};
+    hlCombos().forEach(function (c) {
+      var sv = { view: view, kind: kind, pts: pts, txm: txm, txs: txs, activeOnly: activeOnly, rows: rows };
+      try {
+        activeOnly = false; rows = 10; kind = 'all'; view = c.view; if (c.pts) pts = c.pts; if (c.txm) txm = c.txm; if (c.txs) txs = c.txs;
+        var top = watchTop(watchRun(c.view)), first = true;
+        Object.keys(top).forEach(function (t) {
+          var a = top[t]; if (!a.owners.length) return;
+          var id = t + '|' + a.key + '|' + a.val; if (seen[id]) return; seen[id] = 1;
+          items.push({ sect: HL_SECT[c.view], c: c, title: t, owners: a.owners, ent: a.ent, val: a.val, first: first }); first = false;
+        });
+      } catch (e) {}
+      view = sv.view; kind = sv.kind; pts = sv.pts; txm = sv.txm; txs = sv.txs; activeOnly = sv.activeOnly; rows = sv.rows;
+    });
+    hlCache = { key: key, items: items }; return items;
+  }
+  function hlFind(items, p) {
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], c = it.c;
+      if (c.view !== p.v || (p.p && c.pts !== p.p) || (p.s && c.txs !== p.s) || (p.m && c.txm !== p.m)) continue;
+      if (p.re ? p.re.test(it.title) : it.first) return it;
+    }
+    return null;
+  }
+  function hlCard(label, who, ent, val, unit, nav) {
+    hlNav.push(nav);
+    return '<div class="rb-hc" data-hl="' + (hlNav.length - 1) + '" tabindex="0"><p class="k">' + esc(label) + '</p><p class="v">' + esc(val) + esc(unit || '') + '</p><p class="w">' + esc(who) + '</p>' + (ent ? '<p class="m">' + esc(ent) + '</p>' : '') + '</div>';
+  }
+  function hlTitles() {
+    var best = 0, who = [];
+    Object.keys(data.owners).forEach(function (k) { if (k === 'unknown') return; var n = trophies(k); if (n > best) { best = n; who = [k]; } else if (n === best && n) who.push(k); });
+    return best ? { n: best, who: who.map(function (k) { return data.owners[k].display || k; }).join(' & ') } : null;
+  }
+  function viewHighlights() {
+    var items = hlCollect(), picks = '', i;
+    hlNav = [];
+    HL_PICK.forEach(function (p) { var it = hlFind(items, p); if (it) picks += hlCard(p.label, it.owners.join(' & '), it.ent, it.val, p.unit, { view: p.v, pts: p.p, txs: p.s, txm: p.m }); });
+    var t = hlTitles(); if (t) picks += hlCard('Most titles', t.who, '', String(t.n), '', { view: 'owners' });
+    var h = '<div class="rb-box"><h3>Headline records</h3><div class="rb-hg">' + picks + '</div></div>';
+    h += '<div style="margin:12px 0"><button data-hlall>' + (hlAll ? 'Hide all records' : 'Show all records') + '</button></div>';
+    if (hlAll) {
+      ['Standings', 'Records', 'Moves'].forEach(function (sec) {
+        var cs = '';
+        items.forEach(function (it) { if (it.sect === sec) cs += hlCard(it.title, it.owners.join(' & '), it.ent, it.val, '', { view: it.c.view, pts: it.c.pts, txs: it.c.txs, txm: it.c.txm }); });
+        if (cs) h += '<div class="rb-box"><h3>All records: ' + sec + '</h3><div class="rb-hg">' + cs + '</div></div>';
+      });
+    }
+    return h + '<div class="rb-note">Each card shows who holds the record right now, counting all games. Tap a card to open the full table behind it. Cards update on their own as seasons are added.</div>';
   }
 
   // ---------- Records Watch: records set or tied this season, drawn on the league home page ----------
