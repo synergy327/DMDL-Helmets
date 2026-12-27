@@ -238,7 +238,7 @@
       gameTbl('Largest point difference', 'diff', 'desc', '#Margin') + gameTbl('Smallest point difference', 'diff', 'asc', '#Margin') +
       table('Longest winning streaks', sh, st.winning.slice(0, rows).map(streakRow).join('')) +
       table('Longest losing streaks', sh, st.losing.slice(0, rows).map(streakRow).join('')) +
-      '</div><div class="rb-note">Streaks run across seasons: a streak that starts late in one year and keeps going into the next is one streak. A tie ends it. Bye weeks do not. ' + (kind === 'reg' ? 'On the Regular season button only regular season games count, so playoff games never add to a streak or break it. That is why a streak can carry from one season into the next even if the team lost in the playoffs or missed them.' : kind === 'post' ? 'On the Playoffs button only Diablo Bowl bracket games count (including its 3rd place game), so a streak is a run of playoff wins or losses.' : kind === 'suck' ? 'On the Suckoffs button only Suckoffs bracket games count (including its 3rd place game).' : 'On the All games button the regular season and every bracket game count together, so a playoff loss ends a streak.') + ' ACTIVE shows only for current owners.</div>';
+      '</div><div class="rb-note">Streaks run across seasons: a streak that starts late in one year and keeps going into the next is one streak. A tie ends it. Bye weeks do not. ' + (kind === 'reg' ? 'On the Regular season button only regular season games count, so playoff games never add to a streak or break it. That is why a streak can carry from one season into the next even if the team lost in the playoffs or missed them.' : kind === 'post' ? 'On the Playoffs button only Diablo Bowl bracket games count (including its 3rd place game), so a streak is a run of playoff wins or losses.' : kind === 'suck' ? 'On the Suckoffs button only Suckoffs bracket games count (including its 3rd place game).' : 'On the All games button the regular season and every bracket game count together, so a playoff loss ends a streak.') + ' ACTIVE shows only for current owners.</div>' + '<div class="rb-two">' + suckPicksBox() + '</div>';
   }
 
   // ---------- shell ----------
@@ -247,7 +247,7 @@
   function honors() {
     if (honorsCache && honorsFor === data) return honorsCache;
     var h = {}, byYear = [];
-    function add(k, type, y) { if (!k) return; var o = h[k] || (h[k] = { champ: [], second: [], third: [], queen: [] }); o[type].push(y); }
+    function add(k, type, y) { if (!k) return; var o = h[k] || (h[k] = { champ: [], second: [], third: [], queen: [], queen2: [], queen3: [] }); o[type].push(y); }
     data.years.forEach(function (y) {
       var s = data.seasons[y], row = { y: y }, prev = '';
       (s.brackets || []).forEach(function (b) {
@@ -257,8 +257,8 @@
         var wi = g[1] >= g[3] ? 0 : 2, li = wi === 0 ? 2 : 0;
         var wo = (s.franchises[g[wi]] || {}).ownerKey, lo = (s.franchises[g[li]] || {}).ownerKey, t = b.title || '';
         if (/champion/i.test(t)) { add(wo, 'champ', y); add(lo, 'second', y); row.champ = wo; row.second = lo; prev = 'main'; }
-        else if (/3rd/i.test(t)) { if (prev === 'main') { add(wo, 'third', y); row.third = wo; } prev = ''; }   // a 3rd place game right after the Suckoffs belongs to the Suckoffs
-        else if (/queen|suckoff/i.test(t + ' ' + (b.name || ''))) { add(wo, 'queen', y); row.queen = wo; prev = 'suck'; }
+        else if (/3rd/i.test(t)) { if (prev === 'main') { add(wo, 'third', y); row.third = wo; } else if (prev === 'suck') { add(wo, 'queen3', y); row.queen3 = wo; } prev = ''; }   // a 3rd place game right after the Suckoffs belongs to the Suckoffs
+        else if (/queen|suckoff/i.test(t + ' ' + (b.name || ''))) { add(wo, 'queen', y); add(lo, 'queen2', y); row.queen = wo; row.queen2 = lo; prev = 'suck'; }
       });
       byYear.push(row);
     });
@@ -274,6 +274,29 @@
       var sn = data.seasons[data.years[data.years.length - 1]], f = sn && sn.franchises[id];
       return f ? (f.ownerKey || '') : '';
     } catch (e) { return ''; }
+  }
+  // Suckoffs picks: the 1st, 2nd and 3rd place finishers of a season's Suckoffs earn picks 1.13, 2.13 and 3.13 in the next year's rookie draft.
+  // A pick only counts if MFL's draft for that year actually has it (the 2016 draft had a 1.13 only).
+  var SUCK_DRAFT = { 2016: [1], 2017: [1, 2, 3], 2018: [1, 2, 3], 2019: [1, 2, 3], 2020: [1, 2, 3], 2021: [1, 2, 3], 2022: [1, 2, 3], 2023: [1, 2, 3], 2024: [1, 2, 3], 2025: [1, 2, 3], 2026: [1, 2, 3] };
+  function suckPicks() {
+    var by = {}, list = [];
+    honors().years.forEach(function (row) {
+      [['queen', 1], ['queen2', 2], ['queen3', 3]].forEach(function (pr) {
+        var o = row[pr[0]], d = row.y + 1; if (!o) return;
+        if ((SUCK_DRAFT[d] || []).indexOf(pr[1]) < 0) return;
+        var e = by[o] || (by[o] = { owner: o, picks: [], n: 0 }); e.picks.push({ r: pr[1], d: d, s: row.y }); e.n++;
+        list.push(o);
+      });
+    });
+    return Object.keys(by).map(function (k) { by[k].picks.sort(function (a, b) { return a.d - b.d; }); return by[k]; }).sort(function (a, b) { return b.n - a.n || a.picks[0].d - b.picks[0].d; });
+  }
+  function suckPicksBox() {
+    var l = suckPicks(); if (!l.length) return '';
+    var body = l.map(function (e, i) {
+      return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(e.owner, false) + '</td><td class="n hi">' + e.n + '</td><td>' + e.picks.map(function (p) { return p.r + '.13 (' + p.d + ' draft)'; }).join(', ') + '</td></tr>';
+    }).join('');
+    return table('Most Suckoffs picks won', th(['#', 'Owner', '#Picks', 'Picks (from that year\'s Suckoffs, used in the next rookie draft)']), body) +
+      '<div class="rb-note">Finish 1st in the Suckoffs and you win pick 1.13 in the next rookie draft. 2nd wins 2.13 and 3rd (the Suckoffs 3rd place game winner) wins 3.13. The pick is counted for the owner who finished there, even if the pick was traded later. The 2016 draft only had a 1.13, so 2015 counts the winner only. One thing to check: in the 2018 draft MFL shows 3.13 with Scottsdale and no trade note, but the 2017 Suckoffs 3rd place game was won by South San Francisco.</div>';
   }
   function viewOwners(only) {
     var hn = honors().by, ov = calc.overall(data.games, 'reg'), rec0 = {};
