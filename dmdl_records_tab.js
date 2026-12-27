@@ -912,7 +912,7 @@
   function onClick(e) {
     if (e.target.closest && e.target.closest('[data-hof]')) { e.preventDefault(); openHof(); return; }
     var oe = e.target.closest && e.target.closest('[data-ot]'); if (oe && data) { ownOpen(oe.getAttribute('data-ot')); return; }
-    var hc = e.target.closest && e.target.closest('[data-hl]'); if (hc && data) { var hn = hlNav[+hc.getAttribute('data-hl')]; if (hn) { view = hn.view; kind = 'reg'; if (hn.pts) pts = hn.pts; if (hn.txs) txs = hn.txs; if (hn.txm) txm = hn.txm; render(); } return; }
+    var hc = e.target.closest && e.target.closest('[data-hl]'); if (hc && data) { var hn = hlNav[+hc.getAttribute('data-hl')]; if (hn) { view = hn.view; kind = hn.kind || 'reg'; if (hn.pts) pts = hn.pts; if (hn.txs) txs = hn.txs; if (hn.txm) txm = hn.txm; render(); } return; }
     var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
     var tpe = e.target.closest && e.target.closest('[data-tp]'); if (tpe && data && tx) { tpOpen(tpe.getAttribute('data-tp'), tpe.getAttribute('data-tpo')); return; }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
@@ -978,24 +978,25 @@
     var key = data.games.length + '|' + data.games.reduce(function (n, g) { return n + (g.y >= data.years[data.years.length - 1] ? g.a.s + g.b.s : 0); }, 0).toFixed(2) + '|' + (tx ? tx.seasons.length : 0) + '|' + (dr ? 1 : 0) + '|' + data.years.length;
     if (hlCache && hlCache.key === key) return hlCache.items;
     var items = [], seen = {};
-    hlCombos().forEach(function (c) {
+    hlCombos().forEach(function (c) { (c.view === 'points' && c.pts === 'week' ? ['reg', 'all'] : ['reg']).forEach(function (kd) {
       var sv = { view: view, kind: kind, pts: pts, txm: txm, txs: txs, activeOnly: activeOnly, rows: rows };
       try {
-        activeOnly = false; rows = 10; kind = 'reg'; view = c.view; if (c.pts) pts = c.pts; if (c.txm) txm = c.txm; if (c.txs) txs = c.txs;
+        activeOnly = false; rows = 10; kind = kd; view = c.view; if (c.pts) pts = c.pts; if (c.txm) txm = c.txm; if (c.txs) txs = c.txs;
         var top = watchTop(watchRun(c.view)), first = true;
         Object.keys(top).forEach(function (t) {
           var a = top[t]; if (!a.owners.length) return;
-          var id = t + '|' + a.key + '|' + a.val; if (seen[id]) return; seen[id] = 1;
-          items.push({ sect: HL_SECT[c.view], c: c, title: t, owners: a.owners, ent: a.entT, val: a.val, first: first }); first = false;
+          var id = kd + '|' + t + '|' + a.key + '|' + a.val; if (seen[id]) return; seen[id] = 1;
+          items.push({ sect: HL_SECT[c.view], c: c, title: t, owners: a.owners, ent: a.entT, val: a.val, first: first, k: kd }); first = false;
         });
       } catch (e) {}
       view = sv.view; kind = sv.kind; pts = sv.pts; txm = sv.txm; txs = sv.txs; activeOnly = sv.activeOnly; rows = sv.rows;
-    });
+    }); });
     hlCache = { key: key, items: items }; return items;
   }
   function hlFind(items, p) {
     for (var i = 0; i < items.length; i++) {
       var it = items[i], c = it.c;
+      if (p.k ? it.k !== p.k : it.k === 'all') continue;
       if (c.view !== p.v || (p.p && c.pts !== p.p) || (p.s && c.txs !== p.s) || (p.m && c.txm !== p.m)) continue;
       if (p.re ? p.re.test(it.title) : it.first) return it;
     }
@@ -1003,11 +1004,20 @@
   }
   function hlNew(it) {
     var who = it.owners.join(' & ');
-    return watchItems.some(function (w) { return w.view === it.c.view && w.title === it.title && w.holder === who && w.kinds.indexOf(it.c.view === 'tx' || it.c.view === 'draft' ? 'all' : 'reg') >= 0; });
+    return watchItems.some(function (w) { return w.view === it.c.view && w.title === it.title && w.holder === who && w.kinds.indexOf(it.k === 'all' || it.c.view === 'tx' || it.c.view === 'draft' ? 'all' : 'reg') >= 0; });
   }
-  function hlCard(label, who, ent, val, unit, nav, nw) {
+  function hlCard(label, who, ent, val, unit, nav, nw, sub) {
     hlNav.push(nav);
-    return '<div class="rb-hc" data-hl="' + (hlNav.length - 1) + '" tabindex="0">' + (nw ? '<span class="rb-hn">NEW</span>' : '') + '<p class="k">' + esc(label) + '</p><p class="v">' + esc(/^\d{4,}(\.\d+)?$/.test(val) ? Number(val).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: val.indexOf('.') > 0 ? 2 : 0 }) : val) + esc(unit || '') + '</p><p class="w">' + esc(who) + '</p>' + (ent ? '<p class="m">' + esc(ent) + '</p>' : '') + '</div>';
+    return '<div class="rb-hc" data-hl="' + (hlNav.length - 1) + '" tabindex="0">' + (nw ? '<span class="rb-hn">NEW</span>' : '') + '<p class="k">' + esc(label) + '</p><p class="v">' + esc(/^\d{4,}(\.\d+)?$/.test(val) ? Number(val).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: val.indexOf('.') > 0 ? 2 : 0 }) : val) + esc(unit || '') + '</p><p class="w">' + esc(who) + '</p>' + (ent ? '<p class="m">' + esc(ent) + '</p>' : '') + (sub ? '<p class="m">' + esc(sub) + '</p>' : '') + '</div>';
+  }
+  // Week records: the card shows the best (or worst) single score in any game, with the regular season mark on a second line.
+  function hlCardFor(items, it, label, unit, nav) {
+    var al = null;
+    if (it.c.view === 'points' && it.c.pts === 'week') items.forEach(function (x) { if (x.k === 'all' && x.title === it.title) al = x; });
+    if (!al) return hlCard(label, it.owners.join(' & '), it.ent, it.val, unit, nav, hlNew(it));
+    var same = al.owners.join(' & ') === it.owners.join(' & ') && al.val === it.val;
+    nav.kind = 'all';
+    return hlCard(label, al.owners.join(' & '), al.ent + (same ? '' : ' (playoffs)'), al.val, unit, nav, hlNew(al), same ? 'Also the regular season record' : 'Regular season: ' + it.owners.join(' & ') + ' ' + it.val + ', ' + it.ent);
   }
   function hlTitles() {
     var best = 0, who = [];
@@ -1017,18 +1027,18 @@
   function viewHighlights() {
     var items = hlCollect(), picks = '', i;
     hlNav = [];
-    HL_PICK.forEach(function (p) { var it = hlFind(items, p); if (it) picks += hlCard(p.label, it.owners.join(' & '), it.ent, it.val, p.unit, { view: p.v, pts: p.p, txs: p.s, txm: p.m }, hlNew(it)); });
+    HL_PICK.forEach(function (p) { var it = hlFind(items, p); if (it) picks += hlCardFor(items, it, p.label, p.unit, { view: p.v, pts: p.p, txs: p.s, txm: p.m }); });
     var t = hlTitles(); if (t) picks += hlCard('Most titles', t.who, '', String(t.n), '', { view: 'owners' });
     var h = '<div class="rb-box"><h3>Headline records</h3><div class="rb-hg">' + picks + '</div></div>';
     h += '<div style="margin:12px 0"><button data-hlall>' + (hlAll ? 'Hide all records' : 'Show all records') + '</button></div>';
     if (hlAll) {
       ['Standings', 'Records', 'Moves'].forEach(function (sec) {
         var cs = '';
-        items.forEach(function (it) { if (it.sect === sec) cs += hlCard(it.title, it.owners.join(' & '), it.ent, it.val, '', { view: it.c.view, pts: it.c.pts, txs: it.c.txs, txm: it.c.txm }, hlNew(it)); });
+        items.forEach(function (it) { if (it.sect === sec && it.k !== 'all') cs += hlCardFor(items, it, it.title, '', { view: it.c.view, pts: it.c.pts, txs: it.c.txs, txm: it.c.txm }); });
         if (cs) h += '<div class="rb-box"><h3>All records: ' + sec + '</h3><div class="rb-hg">' + cs + '</div></div>';
       });
     }
-    return h + '<div class="rb-note">Each card shows who holds the record right now, counting the regular season only (the Regular season, All games and Playoffs buttons on each table still work). Tap a card to open the full table behind it. NEW means the record was set or tied this season. Cards update on their own as seasons are added.</div>';
+    return h + '<div class="rb-note">Each card shows who holds the record right now, counting the regular season. The single week records show the best or worst score in any game, with the regular season mark under it. Only games between two teams count, so a team that was already out and just set a lineup is never included. The Regular season, All games and Playoffs buttons on each table still work. Tap a card to open the full table behind it. NEW means the record was set or tied this season. Cards update on their own as seasons are added.</div>';
   }
 
   // ---------- Records Watch: records set or tied this season, drawn on the league home page ----------
