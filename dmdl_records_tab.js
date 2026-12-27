@@ -768,11 +768,14 @@
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
       return '<button data-kind="' + v[0] + '" class="' + (kind === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
-    var sel = '<select data-rows>' + [10, 25, 50, 100, 250, 5000].map(function (n) { return '<option value="' + n + '"' + (rows === n ? ' selected' : '') + '>' + (n === 5000 ? 'Show all' : 'Top ' + n) + '</option>'; }).join('') + '</select>' +
-      '<button data-active class="' + (activeOnly ? 'on' : '') + '">Current owners only</button>';
+    var sel = '<select data-rows>' + [10, 25, 50, 100, 250, 5000].map(function (n) { return '<option value="' + n + '"' + (rows === n ? ' selected' : '') + '>' + (n === 5000 ? 'Show all' : 'Top ' + n) + '</option>'; }).join('') + '</select>';
+    var actBtn = '<button data-active class="' + (activeOnly ? 'on' : '') + '">Current owners only</button>';
+    // only show a control on the views it changes (kind: overall, series, points, misc, seasons; Top N: points, misc, draft, seasons, tx; current owners: all but awards, players, owners)
+    var useKind = { overall: 1, series: 1, points: 1, misc: 1, seasons: 1 }[view], useRows = { points: 1, misc: 1, draft: 1, seasons: 1, tx: 1 }[view], useAct = !{ awards: 1, players: 1, owners: 1 }[view];
+    var bar = (useKind ? fl : '') + (useRows ? sel : '') + (useAct ? actBtn : '');
     var yrs = data ? data.years[0] + ' to ' + data.years[data.years.length - 1] : '';
     return '<div class="rb-head"><h2>Record Book</h2><span class="rb-sub">' + esc(yrs) + '</span></div>' +
-      '<div class="rb-nav">' + nav + '</div>' + (view === 'tx' || view === 'owners' ? (view === 'tx' ? '<div class="rb-filters">' + sel + '</div>' : '') : '<div class="rb-filters">' + fl + sel + '</div>') + notesPanel(notes) + inner;
+      '<div class="rb-nav">' + nav + '</div>' + (bar ? '<div class="rb-filters">' + bar + '</div>' : '') + notesPanel(notes) + inner;
   }
 
   // ---------- click a column heading to sort (high to low first for numbers, again for low to high) ----------
