@@ -744,7 +744,7 @@
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
       return '<button data-kind="' + v[0] + '" class="' + (kind === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('');
-    var sel = '<select data-rows>' + [10, 25, 50].map(function (n) { return '<option value="' + n + '"' + (rows === n ? ' selected' : '') + '>Top ' + n + '</option>'; }).join('') + '</select>' +
+    var sel = '<select data-rows>' + [10, 25, 50, 100, 250, 5000].map(function (n) { return '<option value="' + n + '"' + (rows === n ? ' selected' : '') + '>' + (n === 5000 ? 'Show all' : 'Top ' + n) + '</option>'; }).join('') + '</select>' +
       '<button data-active class="' + (activeOnly ? 'on' : '') + '">Current owners only</button>';
     var yrs = data ? data.years[0] + ' to ' + data.years[data.years.length - 1] : '';
     return '<div class="rb-head"><h2>Record Book</h2><span class="rb-sub">' + esc(yrs) + '</span></div>' +
