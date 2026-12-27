@@ -51,6 +51,9 @@
     '#dmdl-records .tpl{cursor:pointer}#dmdl-records span.tpl:hover{text-decoration:underline;text-decoration-color:' + P.amber + '}#dmdl-records td.tpl:hover{outline:2px solid ' + P.amberHi + ';outline-offset:-2px}' +
     '#dmdl-records .rb-tpb{margin-left:auto;font-size:12px;padding:5px 10px;color:' + P.amberHi + ';border-color:' + P.amber + '}' +
     '#dmdl-records .rb-note{color:' + P.mute + ';font-size:12px;margin:8px 2px}' +
+    '#dmdl-records .rb-notes{border:1px solid ' + P.line + ';border-left:3px solid ' + P.amber + ';background:#141114;border-radius:4px;margin:8px 0}' +
+    '#dmdl-records button.rb-ntb{display:block;width:100%;text-align:left;background:transparent;border:0;color:' + P.amberHi + ';padding:8px 12px;letter-spacing:2px}' +
+    '#dmdl-records .rb-ntbody{padding:0 12px 8px}#dmdl-records .rb-ntbody .rb-note{margin:6px 0;color:' + P.silver + ';line-height:1.45}' +
     '#dmdl-records .rb-sec{display:block;width:100%;text-align:left;background:' + P.panel + ';color:' + P.white + ';border:1px solid ' + P.line + ';border-left:3px solid ' + P.red + ';border-radius:4px;padding:9px 12px;margin:8px 0 0;cursor:pointer;font-family:inherit;font-size:15px;letter-spacing:.5px}' +
     '#dmdl-records .rb-sec small{color:' + P.mute + ';font-size:12px;margin-left:8px;letter-spacing:0}' +
     '#dmdl-records .rb-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}' +
@@ -306,7 +309,7 @@
   }
 
   // ---------- transactions ----------
-  var dr = null, tx = null, txm = 'trades', txs = 'season', pgAll = false, pst = '', ppos = '', tlY = '', tlA = '', tlB = '', tlOpen = {}, tfY = '', pn = null, pnBusy = false;
+  var ntOpen = true, dr = null, tx = null, txm = 'trades', txs = 'season', pgAll = false, pst = '', ppos = '', tlY = '', tlA = '', tlB = '', tlOpen = {}, tfY = '', pn = null, pnBusy = false;
   var TXM = [['trades', 'Trades'], ['adds', 'Adds'], ['moves', 'Total moves'], ['drops', 'Drops'], ['taxiir', 'Taxi and IR moves'], ['props', 'Trade proposals sent']];
   function cnt(x) { return String(x || '').split(',').filter(Boolean).length; }
   function aggregate(list) {
@@ -738,7 +741,14 @@
     return head + body;
   }
 
-  function shell(inner) {
+  // One consistent place for every note, on every view: right under the buttons, above the tables.
+  function notesPanel(list) {
+    var tip = 'Tap or click an owner\'s picture or name in any table to open their owner card.';
+    var h = '<div class="rb-notes"><button data-nt class="rb-ntb">' + (ntOpen ? '&#9662; ' : '&#9656; ') + 'Notes</button>';
+    if (ntOpen) h += '<div class="rb-ntbody"><div class="rb-note">' + tip + '</div>' + (list || []).map(function (t) { return '<div class="rb-note">' + t + '</div>'; }).join('') + '</div>';
+    return h + '</div>';
+  }
+  function shell(inner, notes) {
     var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['seasons', 'Season records'], ['draft', 'Draft picks'], ['tx', 'Transactions']].map(function (v) {
       return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
@@ -749,7 +759,7 @@
       '<button data-active class="' + (activeOnly ? 'on' : '') + '">Current owners only</button>';
     var yrs = data ? data.years[0] + ' to ' + data.years[data.years.length - 1] : '';
     return '<div class="rb-head"><h2>Record Book</h2><span class="rb-sub">' + esc(yrs) + '</span></div>' +
-      '<div class="rb-nav">' + nav + '</div>' + (view === 'tx' || view === 'owners' ? (view === 'tx' ? '<div class="rb-filters">' + sel + '</div>' : '') : '<div class="rb-filters">' + fl + sel + '</div>') + inner;
+      '<div class="rb-nav">' + nav + '</div>' + (view === 'tx' || view === 'owners' ? (view === 'tx' ? '<div class="rb-filters">' + sel + '</div>' : '') : '<div class="rb-filters">' + fl + sel + '</div>') + notesPanel(notes) + inner;
   }
 
   // ---------- click a column heading to sort (high to low first for numbers, again for low to high) ----------
@@ -796,7 +806,9 @@
   function render() {
     var inner = view === 'owners' ? viewOwners() : view === 'tx' ? viewTx() : view === 'players' ? viewPlayers() : view === 'awards' ? viewAwards() : view === 'seasons' ? viewSeasons() : view === 'draft' ? viewDraft() : view === 'series' ? viewSeries() : view === 'points' ? viewPoints() : view === 'misc' ? viewMisc() : viewOverall();
     var errs = data.errors.length ? '<div class="rb-note">Some seasons could not load: ' + esc(data.errors.join('; ')) + '</div>' : '';
-    root.innerHTML = shell(inner + errs);
+    var notes = [];
+    inner = inner.replace(/<div class="rb-note">([\s\S]*?)<\/div>/g, function (m, t) { if (/^\s*Loading|<button/.test(t)) return m; notes.push(t); return ''; });
+    root.innerHTML = shell(inner + errs, notes);
     enhanceTables();
     shapeAll();
   }
@@ -889,6 +901,7 @@
     else if (t.hasAttribute('data-pts')) pts = t.getAttribute('data-pts');
     else if (t.hasAttribute('data-txm')) txm = t.getAttribute('data-txm');
     else if (t.hasAttribute('data-txs')) txs = t.getAttribute('data-txs');
+    else if (t.hasAttribute('data-nt')) ntOpen = !ntOpen;
     else if (t.hasAttribute('data-tlsec')) { var ty = t.getAttribute('data-tlsec'); tlOpen[ty] = !tlOpen[ty]; }
     else if (t.hasAttribute('data-tlall')) { var on = t.getAttribute('data-tlall') === '1'; tx.seasons.forEach(function (s) { tlOpen[s.year] = on; }); }
     else if (t.hasAttribute('data-pst')) pst = t.getAttribute('data-pst');
