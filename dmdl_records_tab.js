@@ -1003,7 +1003,7 @@
   }
   function hlNew(it) {
     var who = it.owners.join(' & ');
-    return watchItems.some(function (w) { return w.view === it.c.view && w.title === it.title && w.holder === who && w.kinds.indexOf('reg') >= 0; });
+    return watchItems.some(function (w) { return w.view === it.c.view && w.title === it.title && w.holder === who && w.kinds.indexOf(it.c.view === 'tx' || it.c.view === 'draft' ? 'all' : 'reg') >= 0; });
   }
   function hlCard(label, who, ent, val, unit, nav, nw) {
     hlNav.push(nav);
