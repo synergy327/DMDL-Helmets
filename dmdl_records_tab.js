@@ -296,7 +296,7 @@
       return '<tr><td class="rk">' + (i + 1) + '</td><td>' + ownerCell(e.owner, false) + '</td><td class="n hi">' + e.n + '</td><td>' + e.picks.map(function (p) { return p.r + '.13 (' + p.d + ' draft)'; }).join(', ') + '</td></tr>';
     }).join('');
     return table('Most Suckoffs picks won', th(['#', 'Owner', '#Picks', 'Picks (from that year\'s Suckoffs, used in the next rookie draft)']), body) +
-      '<div class="rb-note">Finish 1st in the Suckoffs and you win pick 1.13 in the next rookie draft. 2nd wins 2.13 and 3rd (the Suckoffs 3rd place game winner) wins 3.13. The pick is counted for the owner who finished there, even if the pick was traded later. The 2016 draft only had a 1.13, so 2015 counts the winner only. One thing to check: in the 2018 draft MFL shows 3.13 with Scottsdale and no trade note, but the 2017 Suckoffs 3rd place game was won by South San Francisco.</div>';
+      '<div class="rb-note">Finish 1st in the Suckoffs and you win pick 1.13 in the next rookie draft. 2nd wins 2.13 and 3rd (the Suckoffs 3rd place game winner) wins 3.13. The pick is counted for the owner who finished there, even if the pick was traded later. The 2016 draft only had a 1.13, so 2015 counts the winner only. Whoever won the Suckoffs 3rd place game gets the credit. MFL shows the 2018 draft 3.13 with a different team and no trade note, and that does not change who is credited.</div>';
   }
   function viewOwners(only) {
     var hn = honors().by, ov = calc.overall(data.games, 'reg'), rec0 = {};
