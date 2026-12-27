@@ -309,7 +309,7 @@
   }
 
   // ---------- transactions ----------
-  var ntOpen = true, dr = null, tx = null, txm = 'trades', txs = 'season', pgAll = false, pst = '', ppos = '', tlY = '', tlA = '', tlB = '', tlOpen = {}, tfY = '', pn = null, pnBusy = false;
+  var ntOpen = !(window.matchMedia && window.matchMedia('(max-width:600px)').matches), dr = null, tx = null, txm = 'trades', txs = 'season', pgAll = false, pst = '', ppos = '', tlY = '', tlA = '', tlB = '', tlOpen = {}, tfY = '', pn = null, pnBusy = false;
   var TXM = [['trades', 'Trades'], ['adds', 'Adds'], ['moves', 'Total moves'], ['drops', 'Drops'], ['taxiir', 'Taxi and IR moves'], ['props', 'Trade proposals sent']];
   function cnt(x) { return String(x || '').split(',').filter(Boolean).length; }
   function aggregate(list) {
@@ -926,6 +926,132 @@
     else if (t.hasAttribute('data-tlb')) { tlB = t.value; render(); }
   }
 
+  // ---------- Records Watch: records set or tied this season, drawn on the league home page ----------
+  // Every record table is built twice, once with the newest season and once without it. If the top row changed, a record
+  // was set or tied this season. Read only. Any failure just leaves the box out; nothing else on the page is touched.
+  var watchTimer = null, watchBusy = false, watchAll = false, watchItems = [];
+  var WATCH_NAMES = { overall: 'Overall', series: 'Series', points: 'Team points', misc: 'Misc and streaks', seasons: 'Season records', draft: 'Draft picks', tx: 'Transactions' };
+  var KIND_NAMES = { all: 'all games', reg: 'regular season', post: 'playoffs' };
+  function watchRun(v) { return { overall: viewOverall, series: viewSeries, points: viewPoints, misc: viewMisc, seasons: viewSeasons, draft: viewDraft, tx: viewTx }[v](); }
+  function watchCombos() {
+    var c = [], kinds = ['all', 'reg', 'post'];
+    ['overall', 'series', 'misc', 'seasons'].forEach(function (v) { kinds.forEach(function (k) { c.push({ view: v, kind: k }); }); });
+    ['all', 'season', 'week'].forEach(function (p) { kinds.forEach(function (k) { c.push({ view: 'points', pts: p, kind: k }); }); });
+    if (dr) c.push({ view: 'draft', kind: 'all' });
+    if (tx) {
+      ['season', 'all'].forEach(function (x) { TXM.forEach(function (m) { c.push({ view: 'tx', txs: x, txm: m[0], kind: 'all' }); }); });
+      c.push({ view: 'tx', txs: 'partners', kind: 'all' });
+    }
+    return c;
+  }
+  function watchPrev(cy) {
+    var d = { years: data.years.filter(function (y) { return y < cy; }), seasons: {}, owners: {}, games: data.games.filter(function (g) { return g.y < cy; }), errors: [] };
+    d.years.forEach(function (y) { d.seasons[y] = data.seasons[y]; });
+    Object.keys(data.owners).forEach(function (k) {
+      var o = data.owners[k], ss = o.seasons.filter(function (x) { return x.y < cy; });
+      if (ss.length) d.owners[k] = { key: o.key, display: o.display, seasons: ss };
+    });
+    var t = tx ? Object.assign({}, tx, { seasons: tx.seasons.filter(function (x) { return x.year < cy; }) }) : null;
+    var r = null; if (dr) { r = Object.assign({}, dr, { drafts: {} }); Object.keys(dr.drafts).forEach(function (y) { if (+y < cy) r.drafts[y] = dr.drafts[y]; }); }
+    return { data: d, tx: t, dr: r };
+  }
+  // The first row of every table in a piece of HTML: who holds it (owner names plus any year or week cell) and the number shown.
+  function watchTop(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html'), out = {};
+    [].forEach.call(doc.querySelectorAll('.rb-box'), function (b) {
+      var h = b.querySelector('h3'), t = b.querySelector('table'); if (!h || !t) return;
+      var trs = [].slice.call(t.querySelectorAll('tr')), heads = [].map.call(trs[0].children, function (x) { return x.textContent.trim().toLowerCase(); });
+      var tr = trs.filter(function (r) { return r.querySelector('td'); })[0]; if (!tr) return;
+      var tds = [].slice.call(tr.children), owners = [], ent = [], val = '';
+      tds.forEach(function (td, i) {
+        var o = td.querySelector('.own');
+        if (o) { var sp = o.querySelector('span'); if (sp) { var c = sp.cloneNode(true); [].forEach.call(c.querySelectorAll('small'), function (z) { z.remove(); }); owners.push(c.textContent.trim()); } return; }
+        if (/^(year|season|week|date|opponent|vs|round|against)$/.test(heads[i] || '')) ent.push(td.textContent.trim());
+        if (!val && /(^| )hi( |$)/.test(td.className)) val = td.textContent.trim();
+      });
+      if (!val) for (var i = 0; i < tds.length; i++) if (/(^| )n( |$)/.test(tds[i].className)) { val = tds[i].textContent.trim(); break; }
+      out[h.textContent.trim()] = { key: owners.join('&') + '|' + ent.join(','), owners: owners, ent: ent.join(' '), val: val };
+    });
+    return out;
+  }
+  function watchScan(done) {
+    var cy = data.years[data.years.length - 1], combos = watchCombos(), prev = watchPrev(cy), full = { data: data, tx: tx, dr: dr }, found = {}, i = 0;
+    function step() {
+      if (i >= combos.length) { done(cy, Object.keys(found).map(function (k) { return found[k]; })); return; }
+      var c = combos[i++], sv = { view: view, kind: kind, pts: pts, txm: txm, txs: txs, activeOnly: activeOnly, rows: rows, data: data, tx: tx, dr: dr };
+      try {
+        activeOnly = false; rows = 10; view = c.view; kind = c.kind; if (c.pts) pts = c.pts; if (c.txm) txm = c.txm; if (c.txs) txs = c.txs;
+        data = full.data; tx = full.tx; dr = full.dr; var f = watchTop(watchRun(c.view));
+        data = prev.data; tx = prev.tx; dr = prev.dr; var p = watchTop(watchRun(c.view));
+        Object.keys(f).forEach(function (t) {
+          var a = f[t], b = p[t]; if (!b || a.key === b.key || !a.owners.length) return;
+          var id = c.view + '|' + (c.pts || '') + '|' + t + '|' + a.key + '|' + a.val;
+          if (found[id]) { found[id].kinds.push(c.kind); return; }
+          var na = parseFloat(String(a.val).replace(/,/g, '')), nb = parseFloat(String(b.val).replace(/,/g, ''));
+          found[id] = { view: c.view, title: t, holder: a.owners.join(' & '), ent: a.ent, val: a.val, pHolder: b.owners.join(' & '), pEnt: b.ent, pVal: b.val, tie: isFinite(na) && isFinite(nb) && na === nb, kinds: [c.kind] };
+        });
+      } catch (e) {}
+      data = sv.data; tx = sv.tx; dr = sv.dr; view = sv.view; kind = sv.kind; pts = sv.pts; txm = sv.txm; txs = sv.txs; activeOnly = sv.activeOnly; rows = sv.rows;
+      setTimeout(step, 0);
+    }
+    step();
+  }
+  function watchSoon(ms) { clearTimeout(watchTimer); watchTimer = setTimeout(runWatch, ms || 1500); }
+  function runWatch() {
+    if (watchBusy || !data || !/\/home\//.test(location.pathname)) return;
+    watchBusy = true;
+    try {
+      watchScan(function (cy, items) {
+        watchBusy = false;
+        var order = ['overall', 'series', 'points', 'misc', 'seasons', 'draft', 'tx'];
+        items.sort(function (a, b) { return order.indexOf(a.view) - order.indexOf(b.view); });
+        watchItems = items; try { drawWatch(cy, items); } catch (e) {}
+      });
+    } catch (e) { watchBusy = false; }
+  }
+  function openRecordsTab() {
+    var li = [].slice.call(document.querySelectorAll('li[id^=tab]')).filter(function (x) { return /historical league records/i.test(x.textContent); })[0];
+    if (!li) return;
+    var n = li.id.replace('tab', '');
+    if (typeof window.show_tab === 'function') window.show_tab(n); else li.click();
+    var h = document.getElementById('tab' + n); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' });
+  }
+  function drawWatch(cy, items) {
+    var box = document.getElementById('dm-record-watch');
+    if (!items.length) { if (box) box.remove(); return; }
+    if (!document.getElementById('dm-record-watch-css')) {
+      var st = document.createElement('style'); st.id = 'dm-record-watch-css';
+      st.textContent = '#dm-record-watch{background:#141214;border:1px solid #2a282c;border-left:3px solid #f6a73c;margin:8px 0 12px;padding:8px 14px;font-family:Oswald,Arial,sans-serif;color:#e6e8ec}' +
+        '#dm-record-watch .t{font:600 11px/1 Oswald,Arial,sans-serif;letter-spacing:2px;color:#8a8d93;text-transform:uppercase;margin:0 0 6px}' +
+        '#dm-record-watch .r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:4px 0;font-size:13px;border-top:1px solid #1d1a1e}' +
+        '#dm-record-watch .r b{flex:0 0 auto;font-weight:600}' +
+        '#dm-record-watch .r span.n{color:#a9adb5;flex:1 1 220px}' +
+        '#dm-record-watch .p{display:inline-block;min-width:48px;text-align:center;padding:1px 5px;border-radius:2px;font:700 9px/1.5 Oswald,Arial,sans-serif;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap;border:1px solid #f6a73c;color:#f6a73c}' +
+        '#dm-record-watch .p.new{background:#f6a73c;color:#0b0a0b}' +
+        '#dm-record-watch button{font:600 11px Oswald,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;background:#141214;color:#c9ccd1;border:1px solid #2a282c;border-radius:3px;padding:4px 10px;margin:6px 6px 0 0;cursor:pointer}';
+      document.head.appendChild(st);
+    }
+    if (!box) {
+      var host = document.getElementById('withmenus') || document.getElementById('contentframe'); if (!host) return;
+      box = document.createElement('div'); box.id = 'dm-record-watch';
+      var tw = document.getElementById('dm-taxi-watch');
+      if (tw && tw.parentNode === host) host.insertBefore(box, tw.nextSibling); else host.insertBefore(box, host.firstChild);
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-rwall')) { watchAll = !watchAll; drawWatch(cy, watchItems); } else if (b.hasAttribute('data-rwopen')) openRecordsTab();
+      });
+    }
+    var lim = watchAll ? items.length : 6, h = '<div class="t">Records Watch &middot; set or tied in ' + cy + ' (' + items.length + ')</div>';
+    items.slice(0, lim).forEach(function (it) {
+      var kinds = it.kinds.length === 3 || it.kinds.indexOf('all') >= 0 ? '' : ' (' + it.kinds.map(function (k) { return KIND_NAMES[k]; }).join(', ') + ')';
+      var was = it.pHolder ? ' &middot; was ' + esc(it.pHolder) + (it.pEnt ? ' ' + esc(it.pEnt) : '') + (it.pVal ? ' ' + esc(it.pVal) : '') : '';
+      h += '<div class="r"><span class="p ' + (it.tie ? '' : 'new') + '">' + (it.tie ? 'Tied' : 'New') + '</span><b>' + esc(it.holder) + '</b><span class="n">' + esc(WATCH_NAMES[it.view]) + ' &middot; ' + esc(it.title) + kinds + (it.ent ? ' &middot; ' + esc(it.ent) : '') + (it.val ? ' &middot; ' + esc(it.val) : '') + was + '</span></div>';
+    });
+    h += (items.length > 6 ? '<button data-rwall>' + (watchAll ? 'Show fewer' : 'Show all ' + items.length) + '</button>' : '') + '<button data-rwopen>Open the Record Book</button>';
+    if (box.getAttribute('data-h') !== h) { box.innerHTML = h; box.setAttribute('data-h', h); }
+  }
+  window.DMDLRecordWatch = { run: runWatch, items: function () { return watchItems; } };
+
   function start() {
     root = document.getElementById('dmdl-records');
     if (!root || !window.DMDLHistory || !window.DMDLHistoryCalc) return false;
@@ -935,7 +1061,7 @@
     root.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.rb-teams')) shapeImg(t, false); }, true);
     window.DMDLHistory.onProgress(function () { if (!data) renderLoading(); });
     renderLoading();
-    window.DMDLHistory.load().then(function (d) { data = d; render(); loadTx(); loadDraft(); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); }); } catch (e) {} }).catch(function (e) {
+    window.DMDLHistory.load().then(function (d) { data = d; render(); var ptx = loadTx(), pdr = loadDraft(); Promise.all([ptx, pdr]).then(function () { watchSoon(500); }, function () { watchSoon(500); }); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); watchSoon(8000); }); } catch (e) {} }).catch(function (e) {
       root.innerHTML = '<div class="rb-note">The record book could not load: ' + esc(e && e.message) + '</div>';
     });
     return true;
