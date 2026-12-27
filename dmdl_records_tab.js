@@ -25,7 +25,7 @@
     '#dmdl-records .rb-sub{color:' + P.mute + ';font-size:12px;letter-spacing:1px;text-transform:uppercase}' +
     '#dmdl-records .rb-nav,#dmdl-records .rb-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}' +
     '#dmdl-records button,#dmdl-records select{font-family:inherit;font-size:13px;letter-spacing:1px;text-transform:uppercase;background:' + P.panel + ';color:' + P.silver + ';border:1px solid ' + P.line + ';border-radius:4px;padding:7px 12px;cursor:pointer}' +
-    '#dmdl-records .rb-live{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid ' + P.amberHi + ';border-radius:8px;color:' + P.amberHi + ';font-size:9px;font-weight:700;letter-spacing:.08em;line-height:14px;vertical-align:middle}#dmdl-records button.rb-hof{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + ';font-weight:600}#dmdl-records button.rb-hof:hover{background:' + P.amberHi + '}' +
+    '#dmdl-records button.rb-hof{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + ';font-weight:600}#dmdl-records button.rb-hof:hover{background:' + P.amberHi + '}' +
     '#dmdl-records button.on{background:' + P.red + ';color:#fff;border-color:' + P.red + '}' +
     '#dmdl-records .rb-filters button.on{background:' + P.amber + ';color:' + P.black + ';border-color:' + P.amber + '}' +
     '#dmdl-records .rb-box{background:' + P.panel + ';border:1px solid ' + P.line + ';border-radius:6px;margin:12px 0;overflow:hidden}' +
@@ -763,7 +763,7 @@
   }
   function shell(inner, notes) {
     var nav = [['overall', 'Overall'], ['series', 'Series'], ['points', 'Team points'], ['misc', 'Misc and streaks'], ['owners', 'Owners and titles'], ['players', 'Player records'], ['awards', 'Awards'], ['seasons', 'Season records'], ['draft', 'Draft picks'], ['tx', 'Transactions']].map(function (v) {
-      return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + (v[0] === 'players' || v[0] === 'awards' ? '<span class="rb-live" title="Read straight from MFL, always current">LIVE</span>' : '') + '</button>';
+      return '<button data-view="' + v[0] + '" class="' + (view === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
     }).join('') + '<button data-hof class="rb-hof">Championship rafters &rarr;</button>';
     var fl = [['all', 'All games'], ['reg', 'Regular season'], ['post', 'Playoffs']].map(function (v) {
       return '<button data-kind="' + v[0] + '" class="' + (kind === v[0] ? 'on' : '') + '">' + v[1] + '</button>';
