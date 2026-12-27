@@ -985,7 +985,7 @@
         Object.keys(top).forEach(function (t) {
           var a = top[t]; if (!a.owners.length) return;
           var id = t + '|' + a.key + '|' + a.val; if (seen[id]) return; seen[id] = 1;
-          items.push({ sect: HL_SECT[c.view], c: c, title: t, owners: a.owners, ent: a.ent, val: a.val, first: first }); first = false;
+          items.push({ sect: HL_SECT[c.view], c: c, title: t, owners: a.owners, ent: a.entT, val: a.val, first: first }); first = false;
         });
       } catch (e) {}
       view = sv.view; kind = sv.kind; pts = sv.pts; txm = sv.txm; txs = sv.txs; activeOnly = sv.activeOnly; rows = sv.rows;
@@ -1002,7 +1002,7 @@
   }
   function hlCard(label, who, ent, val, unit, nav) {
     hlNav.push(nav);
-    return '<div class="rb-hc" data-hl="' + (hlNav.length - 1) + '" tabindex="0"><p class="k">' + esc(label) + '</p><p class="v">' + esc(val) + esc(unit || '') + '</p><p class="w">' + esc(who) + '</p>' + (ent ? '<p class="m">' + esc(ent) + '</p>' : '') + '</div>';
+    return '<div class="rb-hc" data-hl="' + (hlNav.length - 1) + '" tabindex="0"><p class="k">' + esc(label) + '</p><p class="v">' + esc(/^\d{4,}(\.\d+)?$/.test(val) ? Number(val).toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: val.indexOf('.') > 0 ? 2 : 0 }) : val) + esc(unit || '') + '</p><p class="w">' + esc(who) + '</p>' + (ent ? '<p class="m">' + esc(ent) + '</p>' : '') + '</div>';
   }
   function hlTitles() {
     var best = 0, who = [];
@@ -1062,15 +1062,15 @@
       var h = b.querySelector('h3'), t = b.querySelector('table'); if (!h || !t) return;
       var trs = [].slice.call(t.querySelectorAll('tr')), heads = [].map.call(trs[0].children, function (x) { return x.textContent.trim().toLowerCase(); });
       var tr = trs.filter(function (r) { return r.querySelector('td'); })[0]; if (!tr) return;
-      var tds = [].slice.call(tr.children), owners = [], ent = [], val = '';
+      var tds = [].slice.call(tr.children), owners = [], ent = [], entT = [], val = '';
       tds.forEach(function (td, i) {
         var o = td.querySelector('.own');
-        if (o) { var sp = /^owner/.test(heads[i] || '') ? o.querySelector('span') : null; if (sp) { var c = sp.cloneNode(true); [].forEach.call(c.querySelectorAll('small'), function (z) { z.remove(); }); owners.push(c.textContent.trim()); } return; }
-        if (/^(year|season|week|date|opponent|vs|round|against)$/.test(heads[i] || '')) ent.push(td.textContent.trim());
+        if (o) { var sp = /^(owner|winner)/.test(heads[i] || '') ? o.querySelector('span') : null; if (sp) { var c = sp.cloneNode(true); [].forEach.call(c.querySelectorAll('small'), function (z) { z.remove(); }); owners.push(c.textContent.trim()); } return; }
+        if (/^(year|season|week|date|opponent|vs|round|against)$/.test(heads[i] || '')) { ent.push(td.textContent.trim()); entT.push((heads[i] === 'week' ? 'wk ' : /^(vs|against|opponent)$/.test(heads[i]) ? 'vs ' : '') + td.textContent.trim()); }
         if (!val && /(^| )hi( |$)/.test(td.className)) val = td.textContent.trim();
       });
       if (!val) for (var i = 0; i < tds.length; i++) if (/(^| )n( |$)/.test(tds[i].className)) { val = tds[i].textContent.trim(); break; }
-      out[h.textContent.trim()] = { key: owners.join('&') + '|' + ent.join(','), owners: owners, ent: ent.join(' '), val: val };
+      out[h.textContent.trim()] = { key: owners.join('&') + '|' + ent.join(','), owners: owners, ent: ent.join(' '), entT: entT.join(' '), val: val };
     });
     return out;
   }
@@ -1161,7 +1161,7 @@
     root.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.closest && t.closest('.rb-teams')) shapeImg(t, false); }, true);
     window.DMDLHistory.onProgress(function () { if (!data) renderLoading(); });
     renderLoading();
-    window.DMDLHistory.load().then(function (d) { data = d; render(); var ptx = loadTx(), pdr = loadDraft(); Promise.all([ptx, pdr]).then(function () { watchSoon(500); }, function () { watchSoon(500); }); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); watchSoon(8000); }); } catch (e) {} }).catch(function (e) {
+    window.DMDLHistory.load().then(function (d) { data = d; render(); var ptx = loadTx(), pdr = loadDraft(); Promise.all([ptx, pdr]).then(function () { if (view === 'highlights') render(); watchSoon(500); }, function () { if (view === 'highlights') render(); watchSoon(500); }); try { window.DMDLHistory.startLive(function (nd) { data = nd; render(); watchSoon(8000); }); } catch (e) {} }).catch(function (e) {
       root.innerHTML = '<div class="rb-note">The record book could not load: ' + esc(e && e.message) + '</div>';
     });
     return true;
