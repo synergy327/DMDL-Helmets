@@ -9,7 +9,7 @@
 
   var P = { red: '#c8102e', amber: '#f6a73c', amberHi: '#ffd08a', white: '#e6e8ec', silver: '#c9ccd1', mute: '#a9adb5',
             panel: '#141214', line: '#2a262b', ok: '#5fe39a', black: '#0b0a0b' };
-  var view = 'highlights', kind = 'all', rows = 10, pts = 'all', activeOnly = false;
+  var view = 'highlights', kind = 'reg', rows = 10, pts = 'all', activeOnly = false;
   var root, data, calc;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -912,7 +912,7 @@
   function onClick(e) {
     if (e.target.closest && e.target.closest('[data-hof]')) { e.preventDefault(); openHof(); return; }
     var oe = e.target.closest && e.target.closest('[data-ot]'); if (oe && data) { ownOpen(oe.getAttribute('data-ot')); return; }
-    var hc = e.target.closest && e.target.closest('[data-hl]'); if (hc && data) { var hn = hlNav[+hc.getAttribute('data-hl')]; if (hn) { view = hn.view; kind = 'all'; if (hn.pts) pts = hn.pts; if (hn.txs) txs = hn.txs; if (hn.txm) txm = hn.txm; render(); } return; }
+    var hc = e.target.closest && e.target.closest('[data-hl]'); if (hc && data) { var hn = hlNav[+hc.getAttribute('data-hl')]; if (hn) { view = hn.view; kind = 'reg'; if (hn.pts) pts = hn.pts; if (hn.txs) txs = hn.txs; if (hn.txm) txm = hn.txm; render(); } return; }
     var zi = e.target.closest && e.target.closest('.rb-teams img'); if (zi) { var zr = zi.closest('[data-zt]'); if (zr) { zoom(zr); return; } }
     var tpe = e.target.closest && e.target.closest('[data-tp]'); if (tpe && data && tx) { tpOpen(tpe.getAttribute('data-tp'), tpe.getAttribute('data-tpo')); return; }
     var sh = e.target.closest && e.target.closest('th.srt'); if (sh && data) { onSort(sh); return; }
@@ -975,13 +975,13 @@
     return c;
   }
   function hlCollect() {
-    var key = data.games.length + '|' + (tx ? tx.seasons.length : 0) + '|' + (dr ? 1 : 0) + '|' + data.years.length;
+    var key = data.games.length + '|' + data.games.reduce(function (n, g) { return n + (g.y >= data.years[data.years.length - 1] ? g.a.s + g.b.s : 0); }, 0).toFixed(2) + '|' + (tx ? tx.seasons.length : 0) + '|' + (dr ? 1 : 0) + '|' + data.years.length;
     if (hlCache && hlCache.key === key) return hlCache.items;
     var items = [], seen = {};
     hlCombos().forEach(function (c) {
       var sv = { view: view, kind: kind, pts: pts, txm: txm, txs: txs, activeOnly: activeOnly, rows: rows };
       try {
-        activeOnly = false; rows = 10; kind = 'all'; view = c.view; if (c.pts) pts = c.pts; if (c.txm) txm = c.txm; if (c.txs) txs = c.txs;
+        activeOnly = false; rows = 10; kind = 'reg'; view = c.view; if (c.pts) pts = c.pts; if (c.txm) txm = c.txm; if (c.txs) txs = c.txs;
         var top = watchTop(watchRun(c.view)), first = true;
         Object.keys(top).forEach(function (t) {
           var a = top[t]; if (!a.owners.length) return;
@@ -1003,7 +1003,7 @@
   }
   function hlNew(it) {
     var who = it.owners.join(' & ');
-    return watchItems.some(function (w) { return w.view === it.c.view && w.title === it.title && w.holder === who && w.kinds.indexOf('all') >= 0; });
+    return watchItems.some(function (w) { return w.view === it.c.view && w.title === it.title && w.holder === who && w.kinds.indexOf('reg') >= 0; });
   }
   function hlCard(label, who, ent, val, unit, nav, nw) {
     hlNav.push(nav);
@@ -1028,7 +1028,7 @@
         if (cs) h += '<div class="rb-box"><h3>All records: ' + sec + '</h3><div class="rb-hg">' + cs + '</div></div>';
       });
     }
-    return h + '<div class="rb-note">Each card shows who holds the record right now, counting all games. Tap a card to open the full table behind it. NEW means the record was set or tied this season. Cards update on their own as seasons are added.</div>';
+    return h + '<div class="rb-note">Each card shows who holds the record right now, counting the regular season only (the Regular season, All games and Playoffs buttons on each table still work). Tap a card to open the full table behind it. NEW means the record was set or tied this season. Cards update on their own as seasons are added.</div>';
   }
 
   // ---------- Records Watch: records set or tied this season, drawn on the league home page ----------
