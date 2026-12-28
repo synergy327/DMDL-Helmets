@@ -1065,7 +1065,7 @@
     if (!al) return hlCard(label, it.owners.join(' & '), it.ent, it.val, unit, nav, hlNew(it), /^(overall|points|misc|seasons)$/.test(it.c.view) ? 'Regular season' : '');
     var same = al.owners.join(' & ') === it.owners.join(' & ') && al.val === it.val;
     nav.kind = 'all';
-    return hlCard(label, al.owners.join(' & '), al.ent + (same ? '' : ' (playoffs)'), al.val, unit, nav, hlNew(al), same ? 'Any game. Also the regular season record' : 'Any game');
+    return hlCard(label, al.owners.join(' & '), al.ent + (same ? '' : ' (playoffs)'), al.val, unit, nav, hlNew(al), 'Any game');
   }
   function hlTitles() {
     var best = 0, who = [];
@@ -1215,6 +1215,18 @@
     h += (items.length > 6 ? '<button data-rwall>' + (watchAll ? 'Show fewer' : 'Show all ' + items.length) + '</button>' : '') + '<button data-rwopen>Open the Record Book</button>';
     if (box.getAttribute('data-h') !== h) { box.innerHTML = h; box.setAttribute('data-h', h); }
   }
+  // The Taxi Watch and Records Watch boxes belong on the Main tab only (Records Watch first), not on every home page tab.
+  function syncNotices() {
+    try {
+      var h = (location.hash || '').replace('#', ''), main = (h === '' || h === '0');
+      document.body.classList.toggle('dm-notmain', !main);
+      var rw = document.getElementById('dm-record-watch'), tw = document.getElementById('dm-taxi-watch');
+      if (rw && tw && rw.parentNode === tw.parentNode && (tw.compareDocumentPosition(rw) & 2) === 0) tw.parentNode.insertBefore(rw, tw);   // Records Watch above Taxi Watch
+    } catch (e) {}
+  }
+  if (!document.getElementById('dm-notices-css')) { var ns = document.createElement('style'); ns.id = 'dm-notices-css'; ns.textContent = 'body.dm-notmain #dm-taxi-watch,body.dm-notmain #dm-record-watch{display:none!important}'; document.head.appendChild(ns); }
+  window.addEventListener('hashchange', syncNotices); document.addEventListener('click', function () { setTimeout(syncNotices, 150); }, true);
+  [500, 1500, 3000, 6000, 10000].forEach(function (ms) { setTimeout(syncNotices, ms); });
   window.DMDLRecordWatch = { run: runWatch, items: function () { return watchItems; }, replay: function (y, cb) { watchScan(function (cy, items) { cb(items); }, y); } };
 
   function start() {
