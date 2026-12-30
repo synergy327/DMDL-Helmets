@@ -55,6 +55,6 @@ body{background-position:center 200px!important}
 /* Team icons back to bigger (Dec 29): standings full size, owner activity 195 x 73. Look A keeps its smaller sizes. Delete this block to go back. */
 #tabcontent0 #standings img.franchiseicon{width:261px!important;height:98px!important}
 #tabcontent0 #owner_activity img.franchiseicon{width:195px!important;height:73px!important}
-/* See-through top tiles (Dec 29): icon menu, tab bar, Taxi Watch, Records Watch show the photo behind them. Main panels stay solid. Delete this block to go back. */
-html body #hsubmenu,html body .main_tabmenu{background-color:rgba(16,12,12,.5)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-html body #dm-taxi-watch,html body #dm-record-watch{background-color:rgba(20,18,20,.6)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* See-through top tiles (Dec 30): ONE glass look for the icon menu, tab bar, Taxi Watch and Records Watch: 50% see-through, 1px blur. Main panels stay solid. New glass tiles should reuse --b-glass and --b-glass-blur. Delete this block to go back. */
+:root{--b-glass:rgba(16,12,12,.5);--b-glass-blur:blur(1px)}
+html body #hsubmenu,html body .main_tabmenu,html body #dm-taxi-watch,html body #dm-record-watch{background-color:var(--b-glass)!important;-webkit-backdrop-filter:var(--b-glass-blur);backdrop-filter:var(--b-glass-blur)}
