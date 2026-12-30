@@ -88,3 +88,12 @@ html body table.pageheader a,html body table.pageheader a:visited{color:var(--b-
 /* Palette cleanup 4 (Dec 30): dropdown list items and report footer links. Delete this block to go back. */
 html body .myfantasyleague_menu ul ul li{background-color:var(--b-panel)!important}
 html body tr.reportfooter a,html body tr.reportfooter a:visited{color:var(--b-text-soft)!important}
+/* Palette cleanup 5 (Dec 30): wrapper bars, scoreboard links, player and totals cells, captions, small grays. Delete this block to go back. */
+html body div.mobile-wrap{background-color:var(--b-panel)!important}
+html body td.player,html body td.player *{border-color:var(--b-line-strong)}
+html body td.td-totals{background-color:var(--b-line)!important}
+html body caption{border-color:var(--b-line-strong)!important}
+html body span.reportnavigation,html body span.reportnavigation a,html body span.ls_projected{color:var(--b-text-dim)!important}
+html body a.inactive{color:var(--b-text-faint)!important}
+html body b.warning,html body span.warning{color:var(--b-accent)!important}
+html body #ajax_ls a,html body .ls_wrap a{border-color:var(--b-line-strong)}
