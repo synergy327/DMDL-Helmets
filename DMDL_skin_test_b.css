@@ -49,3 +49,7 @@ body{background-position:center 200px!important}
 #dm-taxi-watch .r b{flex:1 1 0;min-width:0}
 #dm-taxi-watch .r span.n{flex:1 0 100%}
 }
+
+/* Team icons back to bigger (Dec 29): standings full size, owner activity 195 x 73. Look A keeps its smaller sizes. Delete this block to go back. */
+#tabcontent0 #standings img.franchiseicon{width:261px!important;height:98px!important}
+#tabcontent0 #owner_activity img.franchiseicon{width:195px!important;height:73px!important}
