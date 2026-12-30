@@ -11,6 +11,8 @@ img.leaguelogo{content:url("dmdl_banner_b_test.jpg");aspect-ratio:1920/400;objec
 img[src*="dmdl_div_marsh"]{content:url("dmdl_div_marsh_p3_test.jpg");height:auto!important;aspect-ratio:1674/220}
 img[src*="dmdl_div_pine"]{content:url("dmdl_div_pine_p3_test.jpg");height:auto!important;aspect-ratio:1674/220}
 img[src*="dmdl_div_ygnacio"]{content:url("dmdl_div_ygnacio_p3_test.jpg");height:auto!important;aspect-ratio:1674/220}
+/* Phones: the standings table is wider than the screen, so fit each division banner to the screen and keep it pinned left while the table scrolls */
+@media (max-width:640px){img[src*="dmdl_div"]{width:calc(100vw - 14px)!important;max-width:none!important;position:sticky;left:0;display:block}}
 
 /* Background starts where the banner picture ends.
    64px = 70px (MFL menu + sign-in line) minus 6px (MFL padding under the banner picture). 20.8333vw = banner box height (400/1920). Measured live; no seam. */
