@@ -108,3 +108,9 @@ html body td.ls_projections,html body td.ls_game_info{background-color:var(--b-p
 html body td.points{border-color:var(--b-line-strong)!important}
 html body table a:not(:hover),html body table a:visited:not(:hover){color:var(--b-text-soft)}
 html body a.inactive{color:var(--b-text-faint)!important}
+/* Palette cleanup 8 (Dec 30): scoreboard team cells, marquee cells, week links, Add/Drops week cells. Delete this block to go back. */
+html body td#LS_HomeTeamName,html body td#LS_AwayTeamName,html body td[id^="LS_"]{border-color:var(--b-line-strong)!important}
+html body td.ls_marquee_value,html body td.ls_marquee_label{background-color:var(--b-panel)!important}
+html body td.week,html body td.week *{border-color:var(--b-line-strong)!important}
+html body .ls_weeks a,html body .ls_week_links a,html body a[id^="ls_week"],html body span.currentweek ~ a{background-color:var(--b-line)!important;border-color:var(--b-line-strong)!important;color:var(--b-text-soft)!important}
+html body a.inactive{color:var(--b-text-faint)!important}
