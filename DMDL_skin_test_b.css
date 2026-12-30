@@ -118,3 +118,6 @@ html body a.inactive{color:var(--b-text-faint)!important}
 html body td[class^="LS_"],html body td[class*=" LS_"],html body td.drafted{border-color:var(--b-line-strong)!important}
 html body td[class^="LS_"] a,html body td[class*=" LS_"] a,html body td.ls_header a{background-color:var(--b-line)!important;border-color:var(--b-line-strong)!important;color:var(--b-text-soft)!important}
 html body td[class*="LS_"] a.inactive,html body a.inactive{color:var(--b-text-faint)!important;background-color:transparent!important}
+/* Palette cleanup 10 (Dec 30): scoreboard week nav inactive link and notes link. Delete this block to go back. */
+html body .weekly-navbar a.inactive{color:var(--b-text-faint)!important}
+html body #ls_mfl_notes a,html body #ls_mfl_notes a:visited{color:var(--b-text-dim)!important}
