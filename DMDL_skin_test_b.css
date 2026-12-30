@@ -114,3 +114,7 @@ html body td.ls_marquee_value,html body td.ls_marquee_label{background-color:var
 html body td.week,html body td.week *{border-color:var(--b-line-strong)!important}
 html body .ls_weeks a,html body .ls_week_links a,html body a[id^="ls_week"],html body span.currentweek ~ a{background-color:var(--b-line)!important;border-color:var(--b-line-strong)!important;color:var(--b-text-soft)!important}
 html body a.inactive{color:var(--b-text-faint)!important}
+/* Palette cleanup 9 (Dec 30): scoreboard title cells, drafted cells, week and nav links. Delete this block to go back. */
+html body td[class^="LS_"],html body td[class*=" LS_"],html body td.drafted{border-color:var(--b-line-strong)!important}
+html body td[class^="LS_"] a,html body td[class*=" LS_"] a,html body td.ls_header a{background-color:var(--b-line)!important;border-color:var(--b-line-strong)!important;color:var(--b-text-soft)!important}
+html body td[class*="LS_"] a.inactive,html body a.inactive{color:var(--b-text-faint)!important;background-color:transparent!important}
