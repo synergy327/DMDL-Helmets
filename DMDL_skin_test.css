@@ -31,21 +31,21 @@
 body {
   background-color: #0e0c0c;
   background-image:
-    linear-gradient(rgba(14,12,12,0.31), rgba(14,12,12,0.31)),
+    linear-gradient(rgba(14,9,9,0.31), rgba(14,9,9,0.31)),
     url('https://synergy327.github.io/DMDL-Helmets/chubby_humbles.png');
   background-attachment: fixed;
   background-position: center;
   background-size: contain;
   background-repeat: no-repeat;
   font-family: 'Oswald', sans-serif;
-  color: #ece6da;
+  color: #f4ecd9;
 }
 
 a {
-  color: #e08a3c;
+  color: #f6a73c;
 }
 a:hover {
-  color: #f2a75c;
+  color: #f6a73c;
 }
 
 ::selection {
@@ -88,7 +88,7 @@ a:hover {
 
 .homepagemodule td, .report td {
   border-bottom: 1px solid #201a18 !important;
-  color: #ece6da !important;
+  color: #f4ecd9 !important;
 }
 
 .oddtablerow {
@@ -102,10 +102,10 @@ a:hover {
 }
 .oddtablerow a, .oddtablerow a:link, .oddtablerow a:visited, .oddtablerow a:active,
 .eventablerow a, .eventablerow a:link, .eventablerow a:visited, .eventablerow a:active {
-  color: #e08a3c !important;
+  color: #f6a73c !important;
 }
 .oddtablerow a:hover, .eventablerow a:hover {
-  color: #f2a75c !important;
+  color: #f6a73c !important;
 }
 
 /* ---- Highlight for MY team's rows ----
@@ -132,15 +132,15 @@ tr.myfranchise.eventablerow:hover {
    gets a 2px bottom border). The generic table cell rule above uses
    !important on border-bottom, which erased those lines. These rules
    put the bracket lines back and color them to match the skin.
-   To change the line color, edit #e08a3c in both places. */
+   To change the line color, edit #f6a73c in both places. */
 .playoffbracket.homepagemodule td.topteam,
 .playoffbracket.homepagemodule td[class*="team"] {
-  border-bottom: 2px solid #e08a3c !important;
+  border-bottom: 2px solid #f6a73c !important;
 }
 .playoffbracket.homepagemodule td {
-  border-left-color: #e08a3c !important;
-  border-right-color: #e08a3c !important;
-  border-top-color: #e08a3c !important;
+  border-left-color: #f6a73c !important;
+  border-right-color: #f6a73c !important;
+  border-top-color: #f6a73c !important;
 }
 
 .myfantasyleague_menu, .myfantasyleague_tabmenu, .myfantasyleague_menuMobile {
@@ -157,39 +157,39 @@ img.leaguelogo{display:block;width:100vw !important;max-width:none !important;he
 table.pageheader{position:relative;z-index:2;}
 
 /* Background: Clayton photo with dark fade under the banner */
-body{background-color:#0b0a0b !important;
-background-image:linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 340px,rgba(11,10,11,0.0) 520px),linear-gradient(rgba(11,10,11,0.15),rgba(11,10,11,0.15)),url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
+body{background-color:#0e0909 !important;
+background-image:linear-gradient(to bottom,#0e0909 0,#0e0909 340px,rgba(14,9,9,0.0) 520px),linear-gradient(rgba(14,9,9,0.15),rgba(14,9,9,0.15)),url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
 background-repeat:no-repeat !important;background-position:center top,center top,center 300px !important;background-size:100% 100%,100% 100%,1920px auto !important;background-attachment:scroll !important;}
 
 /* ===== Palette: red, black, silver, amber (replaces orange) ===== */
-body{color:#f2f2f2 !important;}
-a{color:#c9ccd1;} a:hover{color:#ff3b30;}
+body{color:#f4ecd9 !important;}
+a{color:#d2c7b2;} a:hover{color:#ff3b30;}
 ::selection{background:#c8102e;color:#fff;}
-.homepagemodule,.report{background:#141214 !important;border:1px solid #2a282c !important;}
-.homepagemodule caption,.report caption{background:#0d0b0d !important;border-bottom:2px solid #c8102e !important;font-family:'Oswald',sans-serif !important;font-weight:700 !important;font-size:17px !important;text-transform:uppercase;letter-spacing:.08em !important;color:#ffffff !important;}
-.homepagemodule th,.report th{background:#1a181b !important;color:#8a8d93 !important;border-bottom:1px solid #2a282c !important;}
-.homepagemodule td,.report td{border-bottom:1px solid #232126 !important;color:#f2f2f2 !important;}
-.oddtablerow{background:#141214 !important;} .eventablerow{background:#1b191c !important;}
+.homepagemodule,.report{background:#170e0e !important;border:1px solid #2c201e !important;}
+.homepagemodule caption,.report caption{background:#0e0909 !important;border-bottom:2px solid #c8102e !important;font-family:'Oswald',sans-serif !important;font-weight:700 !important;font-size:17px !important;text-transform:uppercase;letter-spacing:.08em !important;color:#ffffff !important;}
+.homepagemodule th,.report th{background:#1a181b !important;color:#8c8170 !important;border-bottom:1px solid #2c201e !important;}
+.homepagemodule td,.report td{border-bottom:1px solid #2c201e !important;color:#f4ecd9 !important;}
+.oddtablerow{background:#170e0e !important;} .eventablerow{background:#1c1211 !important;}
 .oddtablerow:hover,.eventablerow:hover{background:#2a1a1e !important;}
-.oddtablerow a,.oddtablerow a:link,.oddtablerow a:visited,.oddtablerow a:active,.eventablerow a,.eventablerow a:link,.eventablerow a:visited,.eventablerow a:active{color:#e6e8ec !important;}
+.oddtablerow a,.oddtablerow a:link,.oddtablerow a:visited,.oddtablerow a:active,.eventablerow a,.eventablerow a:link,.eventablerow a:visited,.eventablerow a:active{color:#f4ecd9 !important;}
 .oddtablerow a:hover,.eventablerow a:hover{color:#ff3b30 !important;}
 tr.myfranchise,tr.myfranchise.oddtablerow,tr.myfranchise.eventablerow{background:#3a1519 !important;}
 tr.myfranchise:hover,tr.myfranchise.oddtablerow:hover,tr.myfranchise.eventablerow:hover{background:#4a1c21 !important;}
 .playoffbracket.homepagemodule td.topteam,.playoffbracket.homepagemodule td[class*="team"]{border-bottom:2px solid #c8102e !important;}
 .playoffbracket.homepagemodule td{border-left-color:#c8102e !important;border-right-color:#c8102e !important;border-top-color:#c8102e !important;}
-.myfantasyleague_menu,.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:#141214 !important;border-color:#2a282c !important;}
+.myfantasyleague_menu,.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:#170e0e !important;border-color:#2c201e !important;}
 
 /* Background treatment: darker photo plus a faint red lava glow under the banner */
 body{background-image:
-linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 340px,rgba(11,10,11,0) 520px),
+linear-gradient(to bottom,#0e0909 0,#0e0909 340px,rgba(14,9,9,0) 520px),
 radial-gradient(ellipse 900px 420px at 50% 360px,rgba(200,16,46,0.28),rgba(200,16,46,0) 70%),
-linear-gradient(rgba(11,10,11,0.50),rgba(11,10,11,0.50)),
+linear-gradient(rgba(14,9,9,0.50),rgba(14,9,9,0.50)),
 url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
 background-size:100% 100%,100% 100%,100% 100%,1920px auto !important;
 background-position:center top,center top,center top,center 300px !important;}
 
 /* Tabs: amber underline on the active tab, red on hover */
-.myfantasyleague_tabmenu ul{border-bottom-color:#2a282c !important;}
+.myfantasyleague_tabmenu ul{border-bottom-color:#2c201e !important;}
 .myfantasyleague_tabmenu li.currenttab{background:#1f1b1e !important;position:relative;}
 .myfantasyleague_tabmenu li.currenttab::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:#f6a73c;}
 .myfantasyleague_tabmenu li.currenttab a{color:#ffffff !important;}
@@ -198,29 +198,29 @@ background-position:center top,center top,center top,center 300px !important;}
 .myfantasyleague_tabmenu li:not(.currenttab):hover::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:#c8102e;}
 
 /* Icon nav row (HOME, ROSTERS, DRAFT...): dark bar, red rail, amber hover underline */
-#hsubmenu{background:#0d0b0d !important;border:1px solid #2a282c !important;border-bottom:3px solid #c8102e !important;border-radius:4px 4px 0 0;}
-#hsubmenu ul#hsubmenuitems li{border-color:#2a282c !important;position:relative;}
-#hsubmenu ul#hsubmenuitems li a{color:#c9ccd1 !important;font-weight:600;letter-spacing:.06em;transition:color .15s,background .15s;}
+#hsubmenu{background:#0e0909 !important;border:1px solid #2c201e !important;border-bottom:3px solid #c8102e !important;border-radius:4px 4px 0 0;}
+#hsubmenu ul#hsubmenuitems li{border-color:#2c201e !important;position:relative;}
+#hsubmenu ul#hsubmenuitems li a{color:#d2c7b2 !important;font-weight:600;letter-spacing:.06em;transition:color .15s,background .15s;}
 #hsubmenu ul#hsubmenuitems li:hover{background:#1c1114 !important;}
 #hsubmenu ul#hsubmenuitems li:hover a{color:#ffffff !important;}
 #hsubmenu ul#hsubmenuitems li:hover::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:#f6a73c;}
 
 /* See-through panels: about 78 percent dark with a light blur so the town photo shows through */
-.homepagemodule,.report{background:rgba(20,18,20,0.78) !important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
-.homepagemodule caption,.report caption{background:rgba(8,6,8,0.80) !important;}
-.homepagemodule th,.report th{background:rgba(26,24,27,0.80) !important;}
-.oddtablerow{background:rgba(20,18,20,0.55) !important;} .eventablerow{background:rgba(32,29,33,0.55) !important;}
+.homepagemodule,.report{background:rgba(23,14,14,0.78) !important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
+.homepagemodule caption,.report caption{background:rgba(10,6,6,0.80) !important;}
+.homepagemodule th,.report th{background:rgba(28,18,17,0.80) !important;}
+.oddtablerow{background:rgba(23,14,14,0.55) !important;} .eventablerow{background:rgba(31,21,20,0.55) !important;}
 .oddtablerow:hover,.eventablerow:hover{background:rgba(60,26,32,0.75) !important;}
 tr.myfranchise,tr.myfranchise.oddtablerow,tr.myfranchise.eventablerow{background:rgba(90,20,28,0.70) !important;}
-.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:rgba(20,18,20,0.82) !important;}
-#hsubmenu{background:rgba(8,6,8,0.85) !important;}
+.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:rgba(23,14,14,0.82) !important;}
+#hsubmenu{background:rgba(10,6,6,0.85) !important;}
 
 /* Background tune: lighter overlay (35 percent) and a bottom fade so the photo does not end in a hard edge */
 body{background-image:
-linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 340px,rgba(11,10,11,0) 520px),
-linear-gradient(to bottom,rgba(11,10,11,0),#0b0a0b),
+linear-gradient(to bottom,#0e0909 0,#0e0909 340px,rgba(14,9,9,0) 520px),
+linear-gradient(to bottom,rgba(14,9,9,0),#0e0909),
 radial-gradient(ellipse 900px 420px at 50% 360px,rgba(200,16,46,0.28),rgba(200,16,46,0) 70%),
-linear-gradient(rgba(11,10,11,0.35),rgba(11,10,11,0.35)),
+linear-gradient(rgba(14,9,9,0.35),rgba(14,9,9,0.35)),
 url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;
 background-size:100% 100%,100% 300px,100% 100%,100% 100%,1920px auto !important;
 background-position:center top,center 1090px,center top,center top,center 300px !important;
@@ -230,49 +230,49 @@ background-repeat:no-repeat !important;}
 div.pagebody{overflow:visible !important;}
 
 /* Footer strip so small text is readable over the background photo */
-div.pagefooter{background:rgba(11,10,11,0.88) !important;border-top:2px solid #c8102e;padding:10px 0 14px;margin-top:24px;}
-div.pagefooter,div.pagefooter td,div.pagefooter a{color:#c9ccd1 !important;}
+div.pagefooter{background:rgba(14,9,9,0.88) !important;border-top:2px solid #c8102e;padding:10px 0 14px;margin-top:24px;}
+div.pagefooter,div.pagefooter td,div.pagefooter a{color:#d2c7b2 !important;}
 div.pagefooter a:hover{color:#ff3b30 !important;}
 
 /* Player headshot colors: override the orange ring and gold names set by the Player Headshots message */
 .dmdl-hs,.dmdl-ph{border-color:#c8102e !important;}
 .dmdl-ln{color:#f6a73c !important;}
-.dmdl-fn,.dmdl-pd{color:#e6e8ec !important;}
+.dmdl-fn,.dmdl-pd{color:#f4ecd9 !important;}
 a.dmdl-link:hover .dmdl-ln{color:#ffd08a !important;}
 
 /* Phones: crop the banner shorter so the title stays readable */
 @media (max-width:600px){img.leaguelogo{height:150px !important;object-fit:cover !important;object-position:50% 40% !important;}}
 
 /* Show the whole background photo: fixed, full-bleed, lighter overlay; more see-through panels */
-body{background-image:linear-gradient(to bottom,#0b0a0b 0,#0b0a0b 330px,rgba(11,10,11,0) 470px),linear-gradient(rgba(11,10,11,0.22),rgba(11,10,11,0.22)),url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;background-repeat:no-repeat !important;background-position:center top,center top,center bottom !important;background-size:100% 100%,100% 100%,cover !important;background-attachment:scroll,fixed,fixed !important;}
-.homepagemodule,.report{background:rgba(20,18,20,0.55) !important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
-.homepagemodule caption,.report caption{background:rgba(8,6,8,0.65) !important;}
-.homepagemodule th,.report th{background:rgba(26,24,27,0.60) !important;}
-.oddtablerow{background:rgba(20,18,20,0.35) !important;}
-.eventablerow{background:rgba(32,29,33,0.35) !important;}
-.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:rgba(20,18,20,0.65) !important;}
-#hsubmenu{background:rgba(8,6,8,0.72) !important;}
+body{background-image:linear-gradient(to bottom,#0e0909 0,#0e0909 330px,rgba(14,9,9,0) 470px),linear-gradient(rgba(14,9,9,0.22),rgba(14,9,9,0.22)),url("https://synergy327.github.io/DMDL-Helmets/dmdl_background_test.jpg") !important;background-repeat:no-repeat !important;background-position:center top,center top,center bottom !important;background-size:100% 100%,100% 100%,cover !important;background-attachment:scroll,fixed,fixed !important;}
+.homepagemodule,.report{background:rgba(23,14,14,0.55) !important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+.homepagemodule caption,.report caption{background:rgba(10,6,6,0.65) !important;}
+.homepagemodule th,.report th{background:rgba(28,18,17,0.60) !important;}
+.oddtablerow{background:rgba(23,14,14,0.35) !important;}
+.eventablerow{background:rgba(31,21,20,0.35) !important;}
+.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:rgba(23,14,14,0.65) !important;}
+#hsubmenu{background:rgba(10,6,6,0.72) !important;}
 
 /* Helmet row: all helmets face the same direction (undo MFL's flip on the second half) */
 img.helmet.reverse{transform:none !important;-webkit-transform:none !important;}
 
 /* Homestead header: team name, division and quick links in the red, silver and white palette (was tan) */
-#homestead-header #hh-teamname{color:#f2f2f2 !important;}
-#homestead-header #hh-division{color:#8a8d93 !important;}
-#homestead-header #hh-actions a{color:#e6e8ec !important;border-color:#c8102e !important;background:rgba(20,18,20,0.55) !important;}
+#homestead-header #hh-teamname{color:#f4ecd9 !important;}
+#homestead-header #hh-division{color:#8c8170 !important;}
+#homestead-header #hh-actions a{color:#f4ecd9 !important;border-color:#c8102e !important;background:rgba(23,14,14,0.55) !important;}
 #homestead-header #hh-actions a:hover{background:#c8102e !important;color:#fff !important;}
 #homestead-header #hh-teamname{font-family:Oswald,sans-serif !important;text-transform:uppercase !important;letter-spacing:1.36px !important;font-weight:700 !important;font-size:22px !important;}
 
 /* Leftover warm tones from the old theme: photo backdrop to cool silver-white, team dropdown border to neutral gray */
-img.dmdl-hs{background-color:#e6e8ec !important;}
-#overviewTeamId{border-color:#5d5f64 !important;}
-img.dmdl-ph{background-color:#e6e8ec !important;}
+img.dmdl-hs{background-color:#f4ecd9 !important;}
+#overviewTeamId{border-color:#7a705f !important;}
+img.dmdl-ph{background-color:#f4ecd9 !important;}
 
 /* DMDL Bylaws tab (collapsible rulebook): Oswald headings, easier-to-read body, dark panel so long text sits clear of the photo */
 #tabcontent1 a.tabhead{font-family:Oswald,sans-serif !important;font-weight:700 !important;font-size:15px !important;letter-spacing:1.2px !important;text-transform:uppercase !important;}
 #tabcontent1 a.subhead{font-family:Oswald,sans-serif !important;font-weight:500 !important;font-size:14px !important;letter-spacing:.4px !important;}
-#tabcontent1 .sub-content,#tabcontent1 .subtext{font-size:14px !important;line-height:1.55 !important;color:#e6e8ec !important;}
-#tabcontent1 b > a{font-family:Oswald,sans-serif !important;text-transform:uppercase !important;letter-spacing:1px !important;font-weight:500 !important;font-size:12px !important;color:#c9ccd1 !important;}
+#tabcontent1 .sub-content,#tabcontent1 .subtext{font-size:14px !important;line-height:1.55 !important;color:#f4ecd9 !important;}
+#tabcontent1 b > a{font-family:Oswald,sans-serif !important;text-transform:uppercase !important;letter-spacing:1px !important;font-weight:500 !important;font-size:12px !important;color:#d2c7b2 !important;}
 #tabcontent1 b > a:hover{color:#ff3b30 !important;}
 #tabcontent1 .mobile-wrap{background:rgba(13,11,13,0.84) !important;padding:0 !important;}
 #tabcontent1 .report td{padding:8px 18px 14px !important;}
@@ -318,8 +318,8 @@ img.dmdl-ph{background-color:#e6e8ec !important;}
 
 /* Rosters page: left column of team icons that switch the roster (moved here from the Rosters message; was blue #263e68 with a red hover) */
 #roster_column_left a{
-  background:#1b191c;
-  color:#f2f2f2;
+  background:#1c1211;
+  color:#f4ecd9;
   display:block;
   line-height:20px;
   border-radius:5px;
@@ -347,39 +347,39 @@ img.franchiseicon[src*="avatar"]{width:261px!important;height:98px!important}
    Events are color coded by type: red = locks (trade, taxi, no add/drops), amber = waivers, green = custom league events, silver = NFL weeks, grey = injury report.
    Today gets an amber box. Delete this whole block to go back to MFL's plain look. */
 #monthly_calendar{border-collapse:separate;border-spacing:0;font-family:Oswald,sans-serif}
-#monthly_calendar tr.month_header th{font:600 22px Oswald,sans-serif !important;letter-spacing:.14em !important;text-transform:uppercase;color:#e6e8ec !important;line-height:1.2 !important;padding:14px 0 10px}
+#monthly_calendar tr.month_header th{font:600 22px Oswald,sans-serif !important;letter-spacing:.14em !important;text-transform:uppercase;color:#f4ecd9 !important;line-height:1.2 !important;padding:14px 0 10px}
 #monthly_calendar tr.month_header th a{color:#f6a73c;text-decoration:none;padding:0 14px;font-size:26px !important}
 #monthly_calendar tr.month_header th a:hover{color:#ff3b30}
-#monthly_calendar tr.month_header select{background:#1b191c;color:#e6e8ec;border:1px solid #3a343b;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;padding:5px 8px}
-#monthly_calendar tr.day_of_week_header th{font:600 12px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#a9adb5;border-bottom:2px solid #c8102e;padding:8px 0}
-#monthly_calendar td{border:1px solid #2a262b;vertical-align:top;padding:4px}
+#monthly_calendar tr.month_header select{background:#1c1211;color:#f4ecd9;border:1px solid #3d2e2a;border-radius:6px;font:600 12px Oswald,sans-serif;letter-spacing:.06em;padding:5px 8px}
+#monthly_calendar tr.day_of_week_header th{font:600 12px Oswald,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#ab9f8c;border-bottom:2px solid #c8102e;padding:8px 0}
+#monthly_calendar td{border:1px solid #2c201e;vertical-align:top;padding:4px}
 #monthly_calendar ul{margin:0;padding:0}
-#monthly_calendar li[class^="calendar_event_"]{list-style:none;margin:3px 0;padding:3px 6px 3px 8px;border-left:3px solid #55505a;border-radius:0 5px 5px 0;background:rgba(255,255,255,.04);font-size:12.5px;line-height:1.25;color:#e6e8ec}
+#monthly_calendar li[class^="calendar_event_"]{list-style:none;margin:3px 0;padding:3px 6px 3px 8px;border-left:3px solid #55505a;border-radius:0 5px 5px 0;background:rgba(255,255,255,.04);font-size:12.5px;line-height:1.25;color:#f4ecd9}
 #monthly_calendar li[class^="calendar_event_"] a{color:inherit;text-decoration:none}
 #monthly_calendar li[class^="calendar_event_"] a:hover{color:#f6a73c}
 #monthly_calendar li.calendar_event_trade,#monthly_calendar li.calendar_event_taxi_squad,#monthly_calendar li.calendar_event_waiver_none{border-left-color:#c8102e;background:rgba(200,16,46,.16)}
 #monthly_calendar li.calendar_event_waiver_lock,#monthly_calendar li.calendar_event_waiver_reverse{border-left-color:#f6a73c;background:rgba(246,167,60,.12)}
 #monthly_calendar li.calendar_event_custom{border-left-color:#5fe39a;background:rgba(95,227,154,.10)}
-#monthly_calendar li.calendar_event_nfl_game{border-left-color:#c9ccd1}
-#monthly_calendar li.calendar_event_injury_report{border-left-color:#a9adb5;color:#a9adb5}
+#monthly_calendar li.calendar_event_nfl_game{border-left-color:#d2c7b2}
+#monthly_calendar li.calendar_event_injury_report{border-left-color:#ab9f8c;color:#ab9f8c}
 #monthly_calendar .calendarday{font:600 13px Oswald,sans-serif;color:#f6a73c}
-#monthly_calendar .calendarday a{color:#6f6a73;text-decoration:none}
+#monthly_calendar .calendarday a{color:#8c8170;text-decoration:none}
 #monthly_calendar .calendarday a:hover{color:#f6a73c}
 #monthly_calendar td.today{border:2px solid #f6a73c !important;background:rgba(246,167,60,.10)}
-#monthly_calendar td.today .calendarday{background:#f6a73c;color:#0b0a0b}
-#monthly_calendar td.today .calendarday a{color:#0b0a0b}
-#body_options_123 #withmenus>h3,#body_options_137 #withmenus>h3{display:block;text-align:center;font:600 13px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9adb5;background:rgba(13,11,13,.84);border:1px solid #2a262b;border-radius:8px;padding:10px 14px;margin:10px 0}
+#monthly_calendar td.today .calendarday{background:#f6a73c;color:#0e0909}
+#monthly_calendar td.today .calendarday a{color:#0e0909}
+#body_options_123 #withmenus>h3,#body_options_137 #withmenus>h3{display:block;text-align:center;font:600 13px Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ab9f8c;background:rgba(13,11,13,.84);border:1px solid #2c201e;border-radius:8px;padding:10px 14px;margin:10px 0}
 #body_options_123 #withmenus>h3 a,#body_options_137 #withmenus>h3 a{color:#f6a73c;text-decoration:none}
 #body_options_123 #withmenus>h3 a:hover,#body_options_137 #withmenus>h3 a:hover{color:#ff3b30}
 @media(max-width:800px){#body_options_123 .mobile-wrap,#body_options_137 .mobile-wrap{overflow-x:auto}#monthly_calendar{min-width:640px}#monthly_calendar li[class^="calendar_event_"]{font-size:11px;padding:2px 4px 2px 6px}}
 
 /* ---- League Reminders bar (MFL's own, above the home page tabs; shows for owners when something needs them, e.g. a Required poll).
    Styled to sit with the Taxi Watch box: dark panel, amber edge (amber = needs action), small caps label, plain list with an amber link. ---- */
-table#league_reminders{display:table;width:100%!important;box-sizing:border-box;margin:10px 0!important;border:1px solid #2a262b!important;border-left:3px solid #f6a73c!important;border-radius:3px;background:#141214!important;border-collapse:separate;border-spacing:0;padding:0!important;font-family:Oswald,Arial,sans-serif}
+table#league_reminders{display:table;width:100%!important;box-sizing:border-box;margin:10px 0!important;border:1px solid #2c201e!important;border-left:3px solid #f6a73c!important;border-radius:3px;background:#170e0e!important;border-collapse:separate;border-spacing:0;padding:0!important;font-family:Oswald,Arial,sans-serif}
 table#league_reminders th{background:transparent!important;border:0!important;text-align:left!important;padding:9px 14px 3px!important;font-size:11px!important;font-weight:400!important;letter-spacing:1.6px;text-transform:uppercase;color:#f6a73c!important}
 table#league_reminders td,table#league_reminders tr.oddtablerow,table#league_reminders tr.eventablerow{background:transparent!important;border:0!important;padding:0 14px 8px!important}
 table#league_reminders ul{margin:0;padding:0;list-style:none}
-table#league_reminders li{margin:0;padding:2px 0 2px 16px;position:relative;font-size:14px;line-height:1.35;color:#e6e8ec}
+table#league_reminders li{margin:0;padding:2px 0 2px 16px;position:relative;font-size:14px;line-height:1.35;color:#f4ecd9}
 table#league_reminders li:before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#f6a73c}
 table#league_reminders a{color:#f6a73c!important;text-decoration:underline;text-underline-offset:2px}
 table#league_reminders a:hover{color:#ffd08a!important}

@@ -65,3 +65,10 @@ html body .myfantasyleague_menu a{color:var(--b-text)}
 html body#body_home h3:not(#z1):not(#z2),html body .dmdl-chip b,html body .big:not([style*="font-size"]){font-family:var(--b-font-head)!important;font-weight:400!important}
 html body#body_home h3:not(#z1):not(#z2){font-size:15px!important;letter-spacing:.08em!important}
 html body#body_home #dmdl-board h3:not(#z1):not(#z2){font-size:24px!important;letter-spacing:1.2px!important}
+/* Palette cleanup (Dec 30): MFL default grays on borders, tabs and footers move to the red-brown line colors; panel and line variables for new boxes. Delete this block to go back. */
+:root{--b-panel:#1c1211;--b-line:#2c201e;--b-line-strong:#3d2e2a}
+html body .main_tabmenu li,html body .main_tabmenu li a{border-color:var(--b-line-strong)}
+html body div.mobile-wrap{border-color:var(--b-line-strong)}
+html body td.reportfooter{background-color:var(--b-line)}
+html body .myfantasyleague_menu a:not(:hover){color:var(--b-text)!important}
+html body span.warning{color:var(--b-accent)}
