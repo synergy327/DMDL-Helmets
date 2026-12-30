@@ -58,3 +58,9 @@ body{background-position:center 200px!important}
 /* See-through top tiles (Dec 30): ONE glass look for the icon menu, tab bar, Taxi Watch and Records Watch: 50% see-through, 1px blur. Main panels stay solid. New glass tiles should reuse --b-glass and --b-glass-blur. Delete this block to go back. */
 :root{--b-glass:rgba(16,12,12,.5);--b-glass-blur:blur(1px)}
 html body #hsubmenu,html body .main_tabmenu,html body #dm-taxi-watch,html body #dm-record-watch{background-color:var(--b-glass)!important;-webkit-backdrop-filter:var(--b-glass-blur);backdrop-filter:var(--b-glass-blur)}
+/* Brand palette and fonts (Dec 30): warm cream text ramp, Wedge for titles and big numbers, Oswald for everything else. Variables below are the palette; dmdl_palette_b.js maps the scripts' old silver values onto the same ramp. Delete this block (and the dmdl_palette_b.js line in message slot 3) to go back. */
+:root{--b-text:#f4ecd9;--b-text-soft:#d2c7b2;--b-text-dim:#ab9f8c;--b-text-faint:#8c8170;--b-accent:#f6a73c;--b-red:#c8102e;--b-font-head:"Devil Mountain Wedge",Oswald,sans-serif;--b-font-body:Oswald,sans-serif}
+html body .myfantasyleague_menu,html body .myfantasyleague_menu a,html body #body_home a,html body #body_home td,html body #body_home th,html body #body_home li,html body #body_home p,html body #body_home b,html body #body_home input,html body #body_home select,html body #body_home button,html body .ls_og_icon_abbrev,html body #ls_mfl_notes,html body .reallysmall{font-family:var(--b-font-body)!important}
+html body .myfantasyleague_menu a{color:var(--b-text)}
+html body #body_home h3,html body .dmdl-chip b,html body .big:not([style*="font-size"]){font-family:var(--b-font-head)!important;font-weight:400!important}
+html body #body_home h3{font-size:15px!important;letter-spacing:.08em}
