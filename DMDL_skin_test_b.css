@@ -72,3 +72,10 @@ html body div.mobile-wrap{border-color:var(--b-line-strong)}
 html body td.reportfooter{background-color:var(--b-line)}
 html body .myfantasyleague_menu a:not(:hover){color:var(--b-text)!important}
 html body span.warning{color:var(--b-accent)}
+/* Palette cleanup 2 (Dec 30): dropdown menus, current tab fill, report footer rows. Delete this block to go back. */
+html body .myfantasyleague_menu ul ul,html body .myfantasyleague_menu ul.sub-menu,html body .myfantasyleague_menu li.has-sub>ul{background-color:var(--b-panel)!important;border-color:var(--b-line-strong)!important}
+html body .myfantasyleague_menu ul ul a,html body .myfantasyleague_menu li.has-sub a{color:var(--b-text-soft)!important}
+html body .myfantasyleague_menu ul ul a:hover{color:var(--b-accent)!important}
+html body .main_tabmenu li.currenttab,html body .myfantasyleague_tabmenu li.currenttab{background-color:var(--b-panel)!important;border-color:var(--b-line-strong)!important}
+html body tr.reportfooter,html body tr.reportfooter td,html body tr.reportfooter th{background-color:var(--b-line)!important;border-color:var(--b-line-strong)!important}
+html body .mobile-wrap a,html body .mobile-wrap a:visited{color:var(--b-text-soft)}
