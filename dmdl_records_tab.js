@@ -1100,7 +1100,7 @@
   function watchRun(v) { return { overall: viewOverall, series: viewSeries, points: viewPoints, misc: viewMisc, seasons: viewSeasons, draft: viewDraft, tx: viewTx }[v](); }
   function watchCombos() {
     var c = [], kinds = ['all', 'reg', 'post', 'suck'];
-    ['overall', 'series', 'misc', 'seasons'].forEach(function (v) { kinds.forEach(function (k) { c.push({ view: v, kind: k }); }); });
+    ['overall', 'misc', 'seasons'].forEach(function (v) { kinds.forEach(function (k) { c.push({ view: v, kind: k }); }); });   // Series is left out on purpose (Dec 30): it is a head to head grid, its first row is just the first owner listed, not a record holder
     ['all', 'season', 'week'].forEach(function (p) { kinds.forEach(function (k) { c.push({ view: 'points', pts: p, kind: k }); }); });
     if (dr) c.push({ view: 'draft', kind: 'all' });
     if (tx) {
