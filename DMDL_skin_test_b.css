@@ -85,3 +85,6 @@ html body #withmenus ul#homepagetabs li,html body #withmenus ul#homepagetabs li 
 html body #withmenus ul#homepagetabs li a{color:var(--b-text-soft)!important}
 html body #withmenus ul#homepagetabs li.currenttab a{color:var(--b-text)!important}
 html body table.pageheader a,html body table.pageheader a:visited{color:var(--b-text-soft)!important}
+/* Palette cleanup 4 (Dec 30): dropdown list items and report footer links. Delete this block to go back. */
+html body .myfantasyleague_menu ul ul li{background-color:var(--b-panel)!important}
+html body tr.reportfooter a,html body tr.reportfooter a:visited{color:var(--b-text-soft)!important}
