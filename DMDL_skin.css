@@ -148,3 +148,7 @@ tr.myfranchise.eventablerow:hover {
   border-color: #3a2620 !important;
   font-family: 'Oswald', sans-serif !important;
 }
+
+/* Live tweak Dec 29 2026: background fills the window, headshots 25% smaller */
+body{background:linear-gradient(180deg,rgba(14,12,12,.72) 0,rgba(14,12,12,.42) 30%,rgba(14,12,12,.42) 70%,rgba(14,12,12,.78) 100%),linear-gradient(rgba(58,34,20,.28),rgba(58,34,20,.28)),url("https://synergy327.github.io/DMDL-Helmets/chubby_humbles.png") left center/cover no-repeat fixed #0e0c0c!important}
+img.dmdl-hs{width:34px!important;height:34px!important}
