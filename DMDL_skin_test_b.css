@@ -8,9 +8,9 @@
 
 /* Images swapped from CSS so the skin address is the only setting that changes */
 img.leaguelogo{content:url("dmdl_banner_b_test.jpg");aspect-ratio:1920/400;object-fit:cover}
-img[src*="dmdl_div_marsh"]{content:url("dmdl_div_marsh_c_test.jpg");height:auto!important;aspect-ratio:1674/340}
-img[src*="dmdl_div_pine"]{content:url("dmdl_div_pine_c_test.jpg");height:auto!important;aspect-ratio:1674/340}
-img[src*="dmdl_div_ygnacio"]{content:url("dmdl_div_ygnacio_c_test.jpg");height:auto!important;aspect-ratio:1674/340}
+img[src*="dmdl_div_marsh"]{content:url("dmdl_div_marsh_p2_test.jpg");height:auto!important;aspect-ratio:1674/220}
+img[src*="dmdl_div_pine"]{content:url("dmdl_div_pine_p2_test.jpg");height:auto!important;aspect-ratio:1674/220}
+img[src*="dmdl_div_ygnacio"]{content:url("dmdl_div_ygnacio_p2_test.jpg");height:auto!important;aspect-ratio:1674/220}
 
 /* Background starts where the banner picture ends.
    64px = 70px (MFL menu + sign-in line) minus 6px (MFL padding under the banner picture). 20.8333vw = banner box height (400/1920). Measured live; no seam. */
