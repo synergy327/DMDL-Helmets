@@ -121,3 +121,6 @@ html body td[class*="LS_"] a.inactive,html body a.inactive{color:var(--b-text-fa
 /* Palette cleanup 10 (Dec 30): scoreboard week nav inactive link and notes link. Delete this block to go back. */
 html body .weekly-navbar a.inactive{color:var(--b-text-faint)!important}
 html body #ls_mfl_notes a,html body #ls_mfl_notes a:visited{color:var(--b-text-dim)!important}
+/* Palette cleanup 11 (Dec 30): scoreboard week nav links and score digit boxes. Delete this block to go back. */
+html body .weekly-navbar a{background-color:rgba(44,32,30,.5)!important}
+html body span.blank[class*="ls_num"]{border-color:rgba(61,46,42,.9)!important}
