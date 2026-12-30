@@ -1,0 +1,43 @@
+/* DMDL Look B, old Clayton photos. Version 1, Dec 29 2026. Loads Look A first, then overrides. Test league 13253 only. Never switch the live league to this file. */
+@import url("DMDL_skin_test.css");
+
+@font-face{font-family:"Devil Mountain Wedge";src:url("dmdl_wedge_b_test.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* Palette: keep every new color here */
+:root{--b-page:#0e0c0d;--b-panel:#100c0c;--b-line:#4a3d34;--b-red:#c8102e;--b-cream:#f4ecd9}
+
+/* Images swapped from CSS so the skin address is the only setting that changes */
+img.leaguelogo{content:url("dmdl_banner_b_test.jpg");aspect-ratio:1920/400;object-fit:cover}
+img[src*="dmdl_div_marsh"]{content:url("dmdl_div_marsh_b_test.jpg");height:auto!important;aspect-ratio:1362/170}
+img[src*="dmdl_div_pine"]{content:url("dmdl_div_pine_b_test.jpg");height:auto!important;aspect-ratio:1362/170}
+img[src*="dmdl_div_ygnacio"]{content:url("dmdl_div_ygnacio_b_test.jpg");height:auto!important;aspect-ratio:1362/170}
+
+/* Background starts where the banner picture ends.
+   64px = 70px (MFL menu + sign-in line) minus 6px (MFL padding under the banner picture). 20.8333vw = banner box height (400/1920). Measured live; no seam. */
+body{background:var(--b-page) url("dmdl_background_b_test.jpg") no-repeat center calc(64px + 20.8333vw) / 100vw auto!important}
+@media (max-width:600px){body{background-image:url("dmdl_background_b_phone_test.jpg")!important;background-position:center 214px!important}}
+
+/* Solid panels and bars, so photos never show behind text */
+.homepagemodule,.report{background-color:var(--b-panel)!important;border-color:var(--b-line)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#hsubmenu,.myfantasyleague_tabmenu,.myfantasyleague_menuMobile{background:var(--b-panel)!important;border-color:var(--b-line)!important}
+#hsubmenu{border-bottom-color:var(--b-red)!important}
+#tabcontent1 .mobile-wrap{background:var(--b-panel)!important}
+
+/* Headings only. Everything else stays Oswald. */
+.homepagemodule caption,.report caption,
+#tabcontent0 #welcome caption,#tabcontent0 #trades caption,#tabcontent0 #owner_activity caption,#tabcontent0 #standings caption,#tabcontent0 #transactions caption,
+#dmdl-board h3,#dmdl-records h2{font-family:"Devil Mountain Wedge",Oswald,sans-serif!important;font-weight:400!important;font-size:24px!important;line-height:1.15!important;letter-spacing:1.2px!important;color:var(--b-cream)!important}
+
+/* Menu icons B: 70 x 56 box, linocut-style cream icons by menu POSITION */
+#hsubmenu ul#hsubmenuitems li a::before{width:70px;height:56px}
+#hsubmenu ul#hsubmenuitems li:nth-child(1) a::before{background-image:url("dmdl_ico_b_home.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(2) a::before{background-image:url("dmdl_ico_b_rosters.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(3) a::before{background-image:url("dmdl_ico_b_draft.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(4) a::before{background-image:url("dmdl_ico_b_submit.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(5) a::before{background-image:url("dmdl_ico_b_adddrops.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(6) a::before{background-image:url("dmdl_ico_b_trades.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(7) a::before{background-image:url("dmdl_ico_b_stats.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(8) a::before{background-image:url("dmdl_ico_b_standings.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(9) a::before{background-image:url("dmdl_ico_b_transactions.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(10) a::before{background-image:url("dmdl_ico_b_live.png")}
+#hsubmenu ul#hsubmenuitems li:nth-child(11) a::before{background-image:url("dmdl_ico_b_schedule.png")}
