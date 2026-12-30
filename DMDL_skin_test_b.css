@@ -64,3 +64,4 @@ html body .myfantasyleague_menu,html body .myfantasyleague_menu a,html body#body
 html body .myfantasyleague_menu a{color:var(--b-text)}
 html body#body_home h3:not(#z1):not(#z2),html body .dmdl-chip b,html body .big:not([style*="font-size"]){font-family:var(--b-font-head)!important;font-weight:400!important}
 html body#body_home h3:not(#z1):not(#z2){font-size:15px!important;letter-spacing:.08em!important}
+html body#body_home #dmdl-board h3:not(#z1):not(#z2){font-size:24px!important;letter-spacing:1.2px!important}
