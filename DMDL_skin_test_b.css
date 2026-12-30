@@ -41,3 +41,11 @@ body{background:var(--b-page) url("dmdl_background_b_test.jpg") no-repeat center
 #hsubmenu ul#hsubmenuitems li:nth-child(9) a::before{background-image:url("dmdl_ico_b_transactions.png")}
 #hsubmenu ul#hsubmenuitems li:nth-child(10) a::before{background-image:url("dmdl_ico_b_live.png")}
 #hsubmenu ul#hsubmenuitems li:nth-child(11) a::before{background-image:url("dmdl_ico_b_schedule.png")}
+/* Phone fixes (Dec 29): banner blends into photo, Taxi Watch note full width */
+@media (max-width:600px){
+img.leaguelogo{-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+body{background-position:center 200px!important}
+#dm-taxi-watch .r{flex-wrap:wrap;gap:2px 10px}
+#dm-taxi-watch .r b{flex:1 1 0;min-width:0}
+#dm-taxi-watch .r span.n{flex:1 0 100%}
+}
