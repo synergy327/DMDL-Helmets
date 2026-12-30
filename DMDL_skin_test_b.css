@@ -79,3 +79,9 @@ html body .myfantasyleague_menu ul ul a:hover{color:var(--b-accent)!important}
 html body .main_tabmenu li.currenttab,html body .myfantasyleague_tabmenu li.currenttab{background-color:var(--b-panel)!important;border-color:var(--b-line-strong)!important}
 html body tr.reportfooter,html body tr.reportfooter td,html body tr.reportfooter th{background-color:var(--b-line)!important;border-color:var(--b-line-strong)!important}
 html body .mobile-wrap a,html body .mobile-wrap a:visited{color:var(--b-text-soft)}
+/* Palette cleanup 3 (Dec 30): top menu bar fill, tab links and tab borders (MFL ID selectors need !important). Delete this block to go back. */
+html body div.myfantasyleague_menu>ul{background-color:var(--b-panel)!important;border-color:var(--b-line-strong)!important}
+html body #withmenus ul#homepagetabs li,html body #withmenus ul#homepagetabs li a{border-color:var(--b-line-strong)!important}
+html body #withmenus ul#homepagetabs li a{color:var(--b-text-soft)!important}
+html body #withmenus ul#homepagetabs li.currenttab a{color:var(--b-text)!important}
+html body table.pageheader a,html body table.pageheader a:visited{color:var(--b-text-soft)!important}
