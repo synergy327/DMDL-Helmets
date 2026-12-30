@@ -62,5 +62,5 @@ html body #hsubmenu,html body .main_tabmenu,html body #dm-taxi-watch,html body #
 :root{--b-text:#f4ecd9;--b-text-soft:#d2c7b2;--b-text-dim:#ab9f8c;--b-text-faint:#8c8170;--b-accent:#f6a73c;--b-red:#c8102e;--b-font-head:"Devil Mountain Wedge",Oswald,sans-serif;--b-font-body:Oswald,sans-serif}
 html body .myfantasyleague_menu,html body .myfantasyleague_menu a,html body #body_home a,html body #body_home td,html body #body_home th,html body #body_home li,html body #body_home p,html body #body_home b,html body #body_home input,html body #body_home select,html body #body_home button,html body .ls_og_icon_abbrev,html body #ls_mfl_notes,html body .reallysmall{font-family:var(--b-font-body)!important}
 html body .myfantasyleague_menu a{color:var(--b-text)}
-html body #body_home h3,html body .dmdl-chip b,html body .big:not([style*="font-size"]){font-family:var(--b-font-head)!important;font-weight:400!important}
-html body #body_home h3{font-size:15px!important;letter-spacing:.08em}
+html body #body_home h3:not(#z1):not(#z2),html body .dmdl-chip b,html body .big:not([style*="font-size"]){font-family:var(--b-font-head)!important;font-weight:400!important}
+html body #body_home h3:not(#z1):not(#z2){font-size:15px!important;letter-spacing:.08em!important}
