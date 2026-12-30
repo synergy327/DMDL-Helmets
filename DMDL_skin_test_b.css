@@ -97,3 +97,8 @@ html body span.reportnavigation,html body span.reportnavigation a,html body span
 html body a.inactive{color:var(--b-text-faint)!important}
 html body b.warning,html body span.warning{color:var(--b-accent)!important}
 html body #ajax_ls a,html body .ls_wrap a{border-color:var(--b-line-strong)}
+/* Palette cleanup 6 (Dec 30): scoreboard roster tables, game info cells, current week badge, schedule links. Delete this block to go back. */
+html body table[id^="roster_"] td,html body table[id^="roster_"] th{border-color:var(--b-line-strong)!important}
+html body td.ls_game_info{background-color:var(--b-panel)!important}
+html body span.currentweek{background-color:var(--b-red)!important;border-color:var(--b-line-strong)!important}
+html body .reportnavigation a,html body table.report a.schedule_link,html body #body_options a{color:var(--b-text-soft)}
