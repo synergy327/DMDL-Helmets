@@ -102,3 +102,9 @@ html body table[id^="roster_"] td,html body table[id^="roster_"] th{border-color
 html body td.ls_game_info{background-color:var(--b-panel)!important}
 html body span.currentweek{background-color:var(--b-red)!important;border-color:var(--b-line-strong)!important}
 html body .reportnavigation a,html body table.report a.schedule_link,html body #body_options a{color:var(--b-text-soft)}
+/* Palette cleanup 7 (Dec 30): scoreboard other-games borders, projections cells, points cells, schedule links. Delete this block to go back. */
+html body div.ls_other_game,html body div.ls_other_game *{border-color:var(--b-line-strong)!important}
+html body td.ls_projections,html body td.ls_game_info{background-color:var(--b-panel)!important}
+html body td.points{border-color:var(--b-line-strong)!important}
+html body table a:not(:hover),html body table a:visited:not(:hover){color:var(--b-text-soft)}
+html body a.inactive{color:var(--b-text-faint)!important}
