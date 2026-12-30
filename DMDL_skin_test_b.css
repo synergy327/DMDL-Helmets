@@ -9,7 +9,7 @@
 /* Images swapped from CSS so the skin address is the only setting that changes */
 img.leaguelogo{content:url("dmdl_banner_b_test.jpg");aspect-ratio:1920/400;object-fit:cover}
 img[src*="dmdl_div_marsh"]{content:url("dmdl_div_marsh_p3_test.jpg");height:auto!important;aspect-ratio:1674/220}
-img[src*="dmdl_div_pine"]{content:url("dmdl_div_pine_p3_test.jpg");height:auto!important;aspect-ratio:1674/220}
+img[src*="dmdl_div_pine"]{content:url("dmdl_div_pine_p4_test.jpg");height:auto!important;aspect-ratio:1674/220}
 img[src*="dmdl_div_ygnacio"]{content:url("dmdl_div_ygnacio_p3_test.jpg");height:auto!important;aspect-ratio:1674/220}
 /* Phones: the standings table is wider than the screen, so fit each division banner to the screen and keep it pinned left while the table scrolls */
 @media (max-width:640px){img[src*="dmdl_div"]{width:calc(100vw - 14px)!important;max-width:none!important;position:sticky;left:0;display:block}}
