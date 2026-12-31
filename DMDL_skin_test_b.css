@@ -128,3 +128,6 @@ html body span.blank[class*="ls_num"]{border-color:rgba(61,46,42,.9)!important}
 html body span[class*="ls_num_"]{border-color:rgba(61,46,42,.9)!important}
 html body td#LS_HomeTeamName,html body td#LS_HomeTeamRecord,html body td#LS_AwayTeamName,html body td#LS_AwayTeamRecord{background-color:rgba(44,32,30,.4)!important}
 html body .weekly-navbar a.inactive{background-color:transparent!important}
+/* Palette cleanup 13 (Dec 30): player page header links and small tag boxes. Delete this block to go back. */
+html body #contentframe h3 a,html body #contentframe h3 a:visited{color:var(--b-text-soft)!important}
+html body #contentframe em{background-color:var(--b-line-strong)!important;color:var(--b-text)!important}
