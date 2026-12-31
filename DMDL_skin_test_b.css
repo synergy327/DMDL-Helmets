@@ -131,3 +131,5 @@ html body .weekly-navbar a.inactive{background-color:transparent!important}
 /* Palette cleanup 13 (Dec 30): player page header links and small tag boxes. Delete this block to go back. */
 html body #contentframe h3 a,html body #contentframe h3 a:visited{color:var(--b-text-soft)!important}
 html body #contentframe em{background-color:var(--b-line-strong)!important;color:var(--b-text)!important}
+/* Palette cleanup 14 (Dec 30): table caption links (player page stats tabs). Delete this block to go back. */
+html body caption a,html body caption a:visited{color:var(--b-text-soft)!important}
