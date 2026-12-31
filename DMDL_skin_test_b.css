@@ -135,3 +135,5 @@ html body #contentframe em{background-color:var(--b-line-strong)!important;color
 html body caption a,html body caption a:visited{color:var(--b-text-soft)!important}
 /* Palette cleanup 15 (Dec 30): stronger selector for the stats caption tabs. Delete this block to go back. */
 html body table#player_stats_table caption span a,html body table#player_stats_table caption span a:visited,html body table.report caption span a{color:var(--b-text-soft)!important}
+/* Headshots one look (Dec 30): list-row headshots are 46 px circles with a 2 px red ring, same as the Rosters page (dmdl-ph). Covers the Homestead (img.hs) and the scoreboard (img.dm-hs). Delete this block to go back. */
+html body img.hs,html body img.dm-hs{width:46px!important;height:46px!important;border-radius:50%!important;border:2px solid var(--b-red)!important;object-fit:cover!important;object-position:50% 12%!important;background-color:var(--b-text)!important;box-shadow:none!important}
