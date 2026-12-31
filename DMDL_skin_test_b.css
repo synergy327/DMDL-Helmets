@@ -133,3 +133,5 @@ html body #contentframe h3 a,html body #contentframe h3 a:visited{color:var(--b-
 html body #contentframe em{background-color:var(--b-line-strong)!important;color:var(--b-text)!important}
 /* Palette cleanup 14 (Dec 30): table caption links (player page stats tabs). Delete this block to go back. */
 html body caption a,html body caption a:visited{color:var(--b-text-soft)!important}
+/* Palette cleanup 15 (Dec 30): stronger selector for the stats caption tabs. Delete this block to go back. */
+html body table#player_stats_table caption span a,html body table#player_stats_table caption span a:visited,html body table.report caption span a{color:var(--b-text-soft)!important}
