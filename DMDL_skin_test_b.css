@@ -148,3 +148,5 @@ html body table#commish_article td>div{order:99;display:flex!important;gap:8px;a
 html body table#commish_article a.dm-mw-btn{display:inline-block!important;border:1px solid var(--b-line-strong)!important;color:var(--b-text-soft)!important;font-family:var(--b-font-body)!important;font-size:12px!important;letter-spacing:1px;text-transform:uppercase;padding:6px 14px!important;border-radius:3px;text-decoration:none!important}
 html body table#commish_article a.dm-mw-all{order:1}
 html body table#commish_article a.dm-mw-write{order:2;margin-left:auto;background:var(--b-red)!important;border-color:var(--b-red)!important;color:var(--b-text)!important}
+html body table#commish_article table.articlepicturetable{width:100%!important;margin:0 0 10px!important}
+html body table#commish_article img.articlepicture{display:block!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:360px!important;object-fit:cover!important}
