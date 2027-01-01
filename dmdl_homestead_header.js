@@ -150,3 +150,18 @@
     start();
   }
 })();
+
+/* Overview table (live league only): open on the logged-in owner's own team instead of the team marked in the page. Commissioner login (0000) is left alone. Does nothing where the Overview dropdown is absent (test league). */
+(function () {
+  var fid = (typeof franchise_id !== 'undefined' && franchise_id) ? String(franchise_id) : '';
+  if (!fid || fid === '0000') return;
+  var tries = 0, touched = false;
+  (function go() {
+    var sel = document.getElementById('overviewTeamId');
+    if (sel && !sel.__dmdlOv) { sel.__dmdlOv = true; sel.addEventListener('change', function () { touched = true; }); }
+    if (!touched && sel && typeof doOverviewTeam === 'function' && sel.querySelector('option[value="' + fid + '"]')) {
+      if (sel.value !== fid) { sel.value = fid; doOverviewTeam(fid); }
+    }
+    if (!touched && ++tries < 24) setTimeout(go, 500);
+  })();
+})();
