@@ -65,6 +65,13 @@
     var lm = location.pathname.match(/\/(\d{3,6})\/?$/) || location.search.match(/[?&]L=(\d+)/);
     var lid = (typeof league_id !== 'undefined' && league_id) || (lm && lm[1]);
     var fid = (typeof franchise_id !== 'undefined' && franchise_id) ? String(franchise_id) : '';
+    // Each owner sees their own helmet and team name (the helmet in the page is only a placeholder). Commissioner login (0000) keeps whatever the page holds.
+    var HELMETS = {'0001':'clayton_cochinos','0002':'minkler_motor_boaters','0003':'concord_slurricanes','0004':'west_pittsburg_wolfes','0005':'san_francisco_samurai','0006':'sacramento_butt_thunder','0007':'pleasant_hill_rapscallions','0008':'placerville_beerdawgs','0009':'dublin_hooligans','0010':'stockton_lightning','0011':'fresno_firebrands','0012':'kissimmee_buttcheeks'};
+    if (img && HELMETS[fid]) {
+      img.src = 'https://synergy327.github.io/DMDL-Helmets/' + HELMETS[fid] + '.png';
+      try { var tn = document.createElement('textarea'); tn.innerHTML = franchiseDatabase['fid_' + fid].name; if (tn.value) altName = tn.value.trim(); } catch (e) {}
+      img.setAttribute('alt', altName);
+    }
 
     if (altName) nameEl.textContent = altName;
     if (!lid) { divEl.textContent = ''; return; }
