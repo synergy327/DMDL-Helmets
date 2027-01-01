@@ -1183,6 +1183,8 @@
   }
   function drawWatch(cy, items) {
     var box = document.getElementById('dm-record-watch');
+    // Same record listed under two names (for example Team points and Season records): show it once. Only the box is trimmed; the list the Highlights cards read is left whole.
+    var seenRec = {}; items = items.filter(function (it) { var k = [it.holder, it.ent, it.val, it.pHolder, it.pEnt, it.pVal, it.tie ? 't' : 'n'].join('|'); if (seenRec[k]) return false; seenRec[k] = 1; return true; });
     if (!items.length) { if (box) box.remove(); return; }
     if (!document.getElementById('dm-record-watch-css')) {
       var st = document.createElement('style'); st.id = 'dm-record-watch-css';
